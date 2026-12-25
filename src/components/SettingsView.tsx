@@ -613,6 +613,16 @@ const SettingsViewComponent: React.FC<SettingsViewProps> = ({
     localStorage.removeItem('study_pref_straighten');
     localStorage.removeItem('study_pref_ruler90');
     localStorage.removeItem('study_pref_autosave');
+    localStorage.removeItem('study_select_mode');
+    localStorage.removeItem('study_pen_color');
+    localStorage.removeItem('study_pen_width');
+    localStorage.removeItem('study_highlighter_color');
+    localStorage.removeItem('study_highlighter_width');
+    localStorage.removeItem('study_ruler_color');
+    localStorage.removeItem('study_ruler_width');
+    localStorage.removeItem('study_eraser_mode');
+    localStorage.removeItem('study_eraser_size');
+    localStorage.removeItem('study_sticky_font_size');
     setShowResetConfirm(false);
     showAppToast('تنظیمات به حالت پیش‌فرض بازگردانی شد', 'success');
   };
@@ -871,7 +881,7 @@ const SettingsViewComponent: React.FC<SettingsViewProps> = ({
               {/* Accent Color Picker */}
               <div className="p-4 sm:p-5 flex flex-col justify-between gap-3.5">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 flex items-center justify-center shrink-0">
+                  <div className="app-accent-soft w-9 h-9 rounded-xl border flex items-center justify-center shrink-0">
                     <Palette className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -888,11 +898,14 @@ const SettingsViewComponent: React.FC<SettingsViewProps> = ({
                 <div
                   role="group"
                   aria-label="انتخاب رنگ تاکیدی برنامه"
-                  className="flex items-center gap-2.5 flex-wrap py-0.5"
+                  className="inline-flex items-center justify-between sm:justify-start gap-2.5 p-2 bg-neutral-100/90 dark:bg-neutral-800/90 border border-neutral-200/80 dark:border-neutral-700/70 rounded-2xl w-full sm:w-fit"
                 >
                   {ACCENT_COLORS.map((color) => {
                     const isSelected = accentColor === color.id;
-                    const swatchBg = isDarkMode ? color.darkSwatch : color.swatch;
+                    const swatchGradient = isDarkMode
+                      ? color.darkSwatchGradient
+                      : color.swatchGradient;
+                    const swatchGlow = isDarkMode ? color.darkGlow : color.glow;
                     const checkColorClass =
                       isDarkMode && color.id === 'black' ? 'text-neutral-950' : 'text-white';
                     const accessibleLabel = color.isDefault
@@ -907,16 +920,24 @@ const SettingsViewComponent: React.FC<SettingsViewProps> = ({
                         aria-label={accessibleLabel}
                         title={accessibleLabel}
                         onClick={() => handleSelectAccentColor(color.id)}
-                        style={{ backgroundColor: swatchBg }}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 shrink-0 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-offset-neutral-900 ${
+                        style={{
+                          backgroundImage: swatchGradient,
+                          backgroundColor: isDarkMode ? color.darkSwatch : color.swatch,
+                          boxShadow: isSelected
+                            ? `inset 0 1px 1px rgba(255,255,255,0.42), 0 0 0 2px ${
+                                isDarkMode ? '#313137' : '#f4f4f5'
+                              }, 0 0 0 4px ${isDarkMode ? color.darkSwatch : color.swatch}, 0 6px 14px -2px ${swatchGlow}`
+                            : 'inset 0 1px 1px rgba(255,255,255,0.34), 0 1px 3px rgba(0,0,0,0.18)',
+                        }}
+                        className={`relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-offset-neutral-900 ${
                           isSelected
-                            ? 'scale-105 ring-2 ring-offset-2 ring-neutral-900 dark:ring-white dark:ring-offset-neutral-900 shadow-sm'
-                            : color.id === 'black' && isDarkMode
-                              ? 'ring-1 ring-neutral-500/60 shadow-2xs'
-                              : 'ring-1 ring-black/15 dark:ring-white/20 shadow-2xs'
+                            ? 'scale-105 z-10'
+                            : 'hover:scale-110 active:scale-95 opacity-95 hover:opacity-100'
                         }`}
                       >
-                        {isSelected && <Check className={`w-4 h-4 stroke-[3] ${checkColorClass}`} />}
+                        {isSelected && (
+                          <Check className={`w-4 h-4 stroke-[3] drop-shadow-[0_1px_1px_rgba(0,0,0,0.22)] ${checkColorClass}`} />
+                        )}
                       </button>
                     );
                   })}

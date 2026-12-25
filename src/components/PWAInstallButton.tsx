@@ -87,7 +87,7 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       dir="rtl"
-      className="fixed bottom-4 left-4 z-[90] flex items-center gap-2 rounded-2xl bg-neutral-900/95 dark:bg-neutral-800/95 text-white border border-neutral-700/80 px-3.5 py-2 text-xs font-semibold shadow-xl backdrop-blur-sm animate-ios-jelly"
+      className="fixed bottom-4 left-4 z-[90] flex items-center gap-2 rounded-2xl bg-neutral-900 dark:bg-neutral-800 text-white border border-neutral-700/80 px-3.5 py-2 text-xs font-semibold shadow-xl animate-ios-jelly"
     >
       <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
       <span>حالت آفلاین — تمام فایل‌ها و یادداشت‌ها محلی در دسترس است</span>

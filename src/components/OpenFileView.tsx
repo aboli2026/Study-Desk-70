@@ -217,14 +217,18 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
       loadSavedFiles();
     }
     const handleFilesUpdated = (e: Event) => {
-      loadSavedFiles();
       const customEvent = e as CustomEvent<{
         fileId?: string;
         stickyNotes?: StickyNoteItem[];
         pageStrokes?: Record<number, DrawingStroke[]>;
         restoredFileIds?: string[];
+        source?: string;
       }>;
       const detail = customEvent?.detail;
+      if (detail?.source === 'open-file') {
+        return;
+      }
+      loadSavedFiles();
       if (detail?.fileId && detail.fileId === loadedFileIdRef.current) {
         if (Array.isArray(detail.stickyNotes)) {
           const mergedNotes = mergeStickyNotes(stickyNotesRef.current, detail.stickyNotes);
@@ -325,21 +329,70 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
   const [isHandSettingsOpen, setIsHandSettingsOpen] = useState<boolean>(false);
   const [isSelectSettingsOpen, setIsSelectSettingsOpen] = useState<boolean>(false);
 
-  // Pen Settings State
-  const [penColor, setPenColor] = useState<string>('#ef4444');
-  const [penWidth, setPenWidth] = useState<number>(2);
+  // Pen Settings State (persisted in localStorage)
+  const [penColor, setPenColor] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('study_pen_color');
+      if (saved && saved.trim()) return saved;
+    } catch {}
+    return '#ef4444';
+  });
+  const [penWidth, setPenWidth] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('study_pen_width');
+      const num = Number(saved);
+      if (saved !== null && Number.isFinite(num) && num >= 1 && num <= 12) return num;
+    } catch {}
+    return 2;
+  });
   const [isPenSettingsOpen, setIsPenSettingsOpen] = useState<boolean>(false);
 
-  // Highlighter State
-  const [highlighterColor, setHighlighterColor] = useState<string>('#ffea00');
-  const [highlighterWidth, setHighlighterWidth] = useState<number>(18);
-  const [autoStraighten, setAutoStraighten] = useState<boolean>(true);
+  // Highlighter State (persisted in localStorage; autoStraighten shares SettingsView key)
+  const [highlighterColor, setHighlighterColor] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('study_highlighter_color');
+      if (saved && saved.trim()) return saved;
+    } catch {}
+    return '#ffea00';
+  });
+  const [highlighterWidth, setHighlighterWidth] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('study_highlighter_width');
+      const num = Number(saved);
+      if (saved !== null && Number.isFinite(num) && num >= 8 && num <= 36) return num;
+    } catch {}
+    return 18;
+  });
+  const [autoStraighten, setAutoStraighten] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('study_pref_straighten') !== 'false';
+    } catch {}
+    return true;
+  });
   const [isHighlighterSettingsOpen, setIsHighlighterSettingsOpen] = useState<boolean>(false);
 
-  // Ruler / Underline State (ابزار خط‌کش / آندرلاین)
-  const [rulerColor, setRulerColor] = useState<string>('#2563eb');
-  const [rulerWidth, setRulerWidth] = useState<number>(2.5);
-  const [rulerLock90, setRulerLock90] = useState<boolean>(true); // قفل 90 درجه فعال به صورت پیشفرض
+  // Ruler / Underline State (persisted in localStorage; rulerLock90 shares SettingsView key)
+  const [rulerColor, setRulerColor] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('study_ruler_color');
+      if (saved && saved.trim()) return saved;
+    } catch {}
+    return '#2563eb';
+  });
+  const [rulerWidth, setRulerWidth] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('study_ruler_width');
+      const num = Number(saved);
+      if (saved !== null && Number.isFinite(num) && num >= 1 && num <= 10) return num;
+    } catch {}
+    return 2.5;
+  });
+  const [rulerLock90, setRulerLock90] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('study_pref_ruler90') !== 'false';
+    } catch {}
+    return true;
+  }); // قفل 90 درجه فعال به صورت پیشفرض
   const [isRulerSettingsOpen, setIsRulerSettingsOpen] = useState<boolean>(false);
 
   // Eraser Settings State
@@ -353,11 +406,60 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
   const [eraserSize, setEraserSize] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('study_eraser_size');
-      if (saved) return Number(saved);
+      const num = Number(saved);
+      if (saved !== null && Number.isFinite(num) && num >= 12 && num <= 64) return num;
     } catch {}
     return 28;
   });
   const [isEraserSettingsOpen, setIsEraserSettingsOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('study_pen_color', penColor);
+    } catch {}
+  }, [penColor]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('study_pen_width', String(penWidth));
+    } catch {}
+  }, [penWidth]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('study_highlighter_color', highlighterColor);
+    } catch {}
+  }, [highlighterColor]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('study_highlighter_width', String(highlighterWidth));
+    } catch {}
+  }, [highlighterWidth]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('study_pref_straighten', String(autoStraighten));
+    } catch {}
+  }, [autoStraighten]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('study_ruler_color', rulerColor);
+    } catch {}
+  }, [rulerColor]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('study_ruler_width', String(rulerWidth));
+    } catch {}
+  }, [rulerWidth]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('study_pref_ruler90', String(rulerLock90));
+    } catch {}
+  }, [rulerLock90]);
 
   useEffect(() => {
     try {
@@ -533,11 +635,11 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
   const getCapsulePositionClasses = (pos: CapsulePosition) => {
     switch (pos) {
       case 'top-center':
-        return 'top-16 sm:top-20 left-1/2 -translate-x-1/2 flex-row capsule-top capsule-horizontal';
+        return 'top-16 sm:top-20 inset-x-0 mx-auto w-fit flex-row capsule-top capsule-horizontal';
       case 'right-center':
-        return 'top-1/2 -translate-y-1/2 right-2.5 sm:right-4 flex-col capsule-vertical capsule-vertical-right';
+        return 'inset-y-0 my-auto h-fit right-2.5 sm:right-4 flex-col capsule-vertical capsule-vertical-right';
       case 'left-center':
-        return 'top-1/2 -translate-y-1/2 left-2.5 sm:left-4 flex-col capsule-vertical capsule-vertical-left';
+        return 'inset-y-0 my-auto h-fit left-2.5 sm:left-4 flex-col capsule-vertical capsule-vertical-left';
       case 'right-top':
       case 'top-right':
         return 'top-16 sm:top-20 right-2.5 sm:right-4 flex-col capsule-vertical capsule-vertical-right';
@@ -552,7 +654,7 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
         return 'bottom-3 sm:bottom-6 left-2.5 sm:left-4 flex-col capsule-vertical capsule-vertical-left';
       case 'bottom-center':
       default:
-        return 'bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 flex-row capsule-bottom capsule-horizontal';
+        return 'bottom-3 sm:bottom-6 inset-x-0 mx-auto w-fit flex-row capsule-bottom capsule-horizontal';
     }
   };
 
@@ -825,9 +927,19 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
           freshFile?.stickyNotes && freshFile.stickyNotes.length > 0
             ? freshFile.stickyNotes
             : currentFile.stickyNotes || [];
+        const fileModTime = (freshFile?.lastModified || currentFile.lastModified)
+          ? Date.parse(freshFile?.lastModified || currentFile.lastModified || '') || 0
+          : 0;
+        const editsModTime = edits?.updatedAt ? Date.parse(edits.updatedAt) || 0 : 0;
         let loadedNotes =
           edits?.stickyNotes && edits.stickyNotes.length > 0
-            ? edits.stickyNotes
+            ? fileStickyNotes.length > 0
+              ? fileModTime > editsModTime
+                ? fileStickyNotes
+                : fileModTime === editsModTime && fileStickyNotes.length !== edits.stickyNotes.length
+                ? mergeStickyNotes(fileStickyNotes, edits.stickyNotes)
+                : edits.stickyNotes
+              : edits.stickyNotes
             : fileStickyNotes;
 
         const hasEditStrokes = Boolean(
@@ -843,13 +955,13 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
           : currentFile.pageStrokes || {};
         let loadedStrokes = hasEditStrokes ? edits!.pageStrokes : fileStrokes;
 
+        let didExtractEmbedded = false;
         const pdfBuffer = freshFile?.originalData || freshFile?.data || currentFile.originalData || currentFile.data;
         const pdfByteLength = pdfBuffer?.byteLength || 0;
         if (
           (!loadedNotes.length || Object.keys(loadedStrokes).length === 0) &&
           pdfBuffer &&
           pdfByteLength > 0 &&
-          !edits &&
           !isEmbeddedDataChecked(fileId, pdfByteLength)
         ) {
           try {
@@ -859,15 +971,43 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
             if (embedded) {
               if (!loadedNotes.length && embedded.stickyNotes?.length) {
                 loadedNotes = embedded.stickyNotes;
+                didExtractEmbedded = true;
               }
               if (Object.keys(loadedStrokes).length === 0 && embedded.pageStrokes && Object.keys(embedded.pageStrokes).length > 0) {
                 loadedStrokes = embedded.pageStrokes;
+                didExtractEmbedded = true;
               }
             }
           } catch {}
         }
 
         loadedNotes = mergeStickyNotes([], loadedNotes);
+        const prevMetaNotesCount = currentFile.stickyNotes?.length || 0;
+        const shouldSyncToApp = didExtractEmbedded || loadedNotes.length !== prevMetaNotesCount;
+
+        if (didExtractEmbedded || loadedNotes.length > prevMetaNotesCount) {
+          saveFileEditsToStorage(fileId, {
+            fileId,
+            pageStrokes: loadedStrokes,
+            stickyNotes: loadedNotes,
+            currentPage: edits?.currentPage || freshFile?.currentPage || currentFile.currentPage || 1,
+            pageCount: edits?.pageCount || freshFile?.pageCount || currentFile.pageCount,
+            scale: edits?.scale ?? freshFile?.scale,
+            updatedAt: new Date().toISOString(),
+          }).catch(() => {});
+        }
+        if (shouldSyncToApp) {
+          window.dispatchEvent(
+            new CustomEvent('study_files_updated', {
+              detail: {
+                fileId,
+                stickyNotes: loadedNotes,
+                pageStrokes: loadedStrokes,
+                source: 'open-file',
+              },
+            })
+          );
+        }
 
         const savedPage = edits?.currentPage || freshFile?.currentPage || currentFile.currentPage || 1;
         const savedScale = edits?.scale ?? freshFile?.scale;
@@ -942,6 +1082,20 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
           scale: currentScale,
           updatedAt: new Date().toISOString(),
         });
+        // Keep App/NotesOverview studyFiles synchronized immediately without re-scanning IndexedDB
+        window.dispatchEvent(
+          new CustomEvent('study_files_updated', {
+            detail: {
+              fileId,
+              stickyNotes: currentNotes,
+              pageStrokes: currentStrokes,
+              currentPage,
+              pageCount: resolvedPageCount,
+              scale: currentScale,
+              source: 'open-file',
+            },
+          })
+        );
         if (resolvedPageCount && resolvedPageCount > 0 && sessionProgressIdRef.current) {
           const basePage = sessionBaselinePageRef.current || 1;
           if (currentPage !== basePage || hasRecordedProgressRef.current) {
@@ -1045,8 +1199,21 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
         });
       }
 
-      // 3. Update currentFile in state
+      // 3. Update currentFile in state and sync App/NotesOverview immediately
       onFileSelect(updatedFileRecord);
+      window.dispatchEvent(
+        new CustomEvent('study_files_updated', {
+          detail: {
+            fileId,
+            stickyNotes: currentNotes,
+            pageStrokes: currentStrokes,
+            currentPage,
+            pageCount: totalP,
+            scale: currentScale,
+            source: 'open-file',
+          },
+        })
+      );
 
       hasSessionEditsRef.current = false;
       setSaveStatus('saved');
@@ -1216,6 +1383,19 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
           updatedAt: new Date().toISOString(),
         };
         saveFileEditsToStorage(currentFile.id, payload).catch(() => {});
+        window.dispatchEvent(
+          new CustomEvent('study_files_updated', {
+            detail: {
+              fileId: currentFile.id,
+              stickyNotes: payload.stickyNotes,
+              pageStrokes: payload.pageStrokes,
+              currentPage: payload.currentPage,
+              pageCount: payload.pageCount,
+              scale: payload.scale,
+              source: 'open-file',
+            },
+          })
+        );
       }
     };
 
@@ -1243,90 +1423,82 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
   const handleAddStroke = useCallback((pageNum: number, stroke: DrawingStroke) => {
     pushAnnotationHistory();
     hasSessionEditsRef.current = true;
-    setPageStrokes((prev) => {
-      const updated = {
-        ...prev,
-        [pageNum]: [...(prev[pageNum] || []), stroke],
-      };
-      pageStrokesRef.current = updated;
-      return updated;
-    });
+    const prev = pageStrokesRef.current;
+    const updated = {
+      ...prev,
+      [pageNum]: [...(prev[pageNum] || []), stroke],
+    };
+    pageStrokesRef.current = updated;
+    setPageStrokes(updated);
     triggerSave(false);
   }, [pushAnnotationHistory, triggerSave]);
 
   const handleUpdateStroke = useCallback((pageNum: number, strokeId: string, updatedStroke: DrawingStroke) => {
     pushAnnotationHistory();
     hasSessionEditsRef.current = true;
-    setPageStrokes((prev) => {
-      const updated = {
-        ...prev,
-        [pageNum]: (prev[pageNum] || []).map((s) => (s.id === strokeId ? updatedStroke : s)),
-      };
-      pageStrokesRef.current = updated;
-      return updated;
-    });
+    const prev = pageStrokesRef.current;
+    const updated = {
+      ...prev,
+      [pageNum]: (prev[pageNum] || []).map((s) => (s.id === strokeId ? updatedStroke : s)),
+    };
+    pageStrokesRef.current = updated;
+    setPageStrokes(updated);
     triggerSave(false);
   }, [pushAnnotationHistory, triggerSave]);
 
   const handleDeleteStroke = useCallback((pageNum: number, strokeId: string) => {
-    const existingList = pageStrokesRef.current[pageNum] || [];
+    const prev = pageStrokesRef.current;
+    const existingList = prev[pageNum] || [];
     if (!existingList.some((s) => s.id === strokeId)) return;
     pushAnnotationHistory();
     hasSessionEditsRef.current = true;
-    setPageStrokes((prev) => {
-      const updated = {
-        ...prev,
-        [pageNum]: (prev[pageNum] || []).filter((s) => s.id !== strokeId),
-      };
-      pageStrokesRef.current = updated;
-      return updated;
-    });
-    setSelectedItem((prev) => (prev?.type === 'stroke' && prev.id === strokeId ? null : prev));
+    const updated = {
+      ...prev,
+      [pageNum]: existingList.filter((s) => s.id !== strokeId),
+    };
+    pageStrokesRef.current = updated;
+    setPageStrokes(updated);
+    setSelectedItem((sel) => (sel?.type === 'stroke' && sel.id === strokeId ? null : sel));
     triggerSave(false);
   }, [pushAnnotationHistory, triggerSave]);
 
   const handleDeleteStrokes = useCallback((pageNum: number, strokeIds: string[]) => {
     if (!strokeIds || strokeIds.length === 0) return;
     const idsSet = new Set(strokeIds);
-    const existingList = pageStrokesRef.current[pageNum] || [];
+    const prev = pageStrokesRef.current;
+    const existingList = prev[pageNum] || [];
     if (!existingList.some((s) => idsSet.has(s.id))) return;
     pushAnnotationHistory();
     hasSessionEditsRef.current = true;
-    setPageStrokes((prev) => {
-      const pageList = prev[pageNum];
-      if (!pageList) return prev;
-      const updatedList = pageList.filter((s) => !idsSet.has(s.id));
-      if (updatedList.length === pageList.length) return prev;
-      const updated = {
-        ...prev,
-        [pageNum]: updatedList,
-      };
-      pageStrokesRef.current = updated;
-      return updated;
-    });
-    setSelectedItem((prev) => (prev?.type === 'stroke' && idsSet.has(prev.id) ? null : prev));
+    const updatedList = existingList.filter((s) => !idsSet.has(s.id));
+    if (updatedList.length === existingList.length) return;
+    const updated = {
+      ...prev,
+      [pageNum]: updatedList,
+    };
+    pageStrokesRef.current = updated;
+    setPageStrokes(updated);
+    setSelectedItem((sel) => (sel?.type === 'stroke' && idsSet.has(sel.id) ? null : sel));
     triggerSave(false);
   }, [pushAnnotationHistory, triggerSave]);
 
   const handleClearPageAnnotations = useCallback((pageNum: number) => {
-    const hasStrokes = (pageStrokesRef.current[pageNum] || []).length > 0;
-    const hasNotes = stickyNotesRef.current.some((n) => n.pageNumber === pageNum);
+    const prevStrokes = pageStrokesRef.current;
+    const prevNotes = stickyNotesRef.current;
+    const hasStrokes = (prevStrokes[pageNum] || []).length > 0;
+    const hasNotes = prevNotes.some((n) => n.pageNumber === pageNum);
     if (!hasStrokes && !hasNotes) return;
     pushAnnotationHistory();
     hasSessionEditsRef.current = true;
-    setPageStrokes((prev) => {
-      const updated = {
-        ...prev,
-        [pageNum]: [],
-      };
-      pageStrokesRef.current = updated;
-      return updated;
-    });
-    setStickyNotes((prev) => {
-      const updated = prev.filter((n) => n.pageNumber !== pageNum);
-      stickyNotesRef.current = updated;
-      return updated;
-    });
+    const updatedStrokes = {
+      ...prevStrokes,
+      [pageNum]: [],
+    };
+    pageStrokesRef.current = updatedStrokes;
+    setPageStrokes(updatedStrokes);
+    const updatedNotes = prevNotes.filter((n) => n.pageNumber !== pageNum);
+    stickyNotesRef.current = updatedNotes;
+    setStickyNotes(updatedNotes);
     setSelectedItem(null);
     setSelectedGroup((prev) => (prev?.pageNumber === pageNum ? null : prev));
     triggerSave(true);
@@ -1335,11 +1507,11 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
   const handleMoveStickyNote = useCallback((noteId: string, pageNumber: number, newX: number, newY: number) => {
     pushAnnotationHistory();
     hasSessionEditsRef.current = true;
-    setStickyNotes((prev) => {
-      const updated = prev.map((n) => (n.id === noteId ? { ...n, x: newX, y: newY, pageNumber } : n));
-      stickyNotesRef.current = updated;
-      return updated;
-    });
+    const updated = stickyNotesRef.current.map((n) =>
+      n.id === noteId ? { ...n, x: newX, y: newY, pageNumber } : n
+    );
+    stickyNotesRef.current = updated;
+    setStickyNotes(updated);
     triggerSave(true);
   }, [pushAnnotationHistory, triggerSave]);
 
@@ -1375,9 +1547,9 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
 
       if (strokeIds.length > 0) {
         const strokeIdSet = new Set(strokeIds);
-        setPageStrokes((prev) => {
-          const list = prev[pageNum];
-          if (!list || list.length === 0) return prev;
+        const prev = pageStrokesRef.current;
+        const list = prev[pageNum];
+        if (list && list.length > 0) {
           const updatedList = list.map((st) =>
             strokeIdSet.has(st.id)
               ? {
@@ -1391,24 +1563,22 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
             [pageNum]: updatedList,
           };
           pageStrokesRef.current = updated;
-          return updated;
-        });
+          setPageStrokes(updated);
+        }
       }
 
       if (noteIds.length > 0) {
         const noteIdSet = new Set(noteIds);
-        setStickyNotes((prev) => {
-          const updated = prev.map((n) => {
-            if (!noteIdSet.has(n.id)) return n;
-            const rawX = n.x + dx;
-            const rawY = n.y + dy;
-            const nextX = maxW ? Math.max(15, Math.min(maxW - 15, rawX)) : rawX;
-            const nextY = maxH ? Math.max(15, Math.min(maxH - 15, rawY)) : rawY;
-            return { ...n, x: nextX, y: nextY };
-          });
-          stickyNotesRef.current = updated;
-          return updated;
+        const updated = stickyNotesRef.current.map((n) => {
+          if (!noteIdSet.has(n.id)) return n;
+          const rawX = n.x + dx;
+          const rawY = n.y + dy;
+          const nextX = maxW ? Math.max(15, Math.min(maxW - 15, rawX)) : rawX;
+          const nextY = maxH ? Math.max(15, Math.min(maxH - 15, rawY)) : rawY;
+          return { ...n, x: nextX, y: nextY };
         });
+        stickyNotesRef.current = updated;
+        setStickyNotes(updated);
       }
 
       triggerSave(true);
@@ -1428,29 +1598,27 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
 
       if (updatedStrokes.length > 0) {
         const strokeMap = new Map(updatedStrokes.map((s) => [s.id, s]));
-        setPageStrokes((prev) => {
-          const list = prev[pageNum];
-          if (!list || list.length === 0) return prev;
+        const prev = pageStrokesRef.current;
+        const list = prev[pageNum];
+        if (list && list.length > 0) {
           const updatedList = list.map((st) => strokeMap.get(st.id) || st);
           const updated = {
             ...prev,
             [pageNum]: updatedList,
           };
           pageStrokesRef.current = updated;
-          return updated;
-        });
+          setPageStrokes(updated);
+        }
       }
 
       if (updatedNotes.length > 0) {
         const noteMap = new Map(updatedNotes.map((n) => [n.id, n]));
-        setStickyNotes((prev) => {
-          const updated = prev.map((n) => {
-            const patch = noteMap.get(n.id);
-            return patch ? { ...n, x: patch.x, y: patch.y } : n;
-          });
-          stickyNotesRef.current = updated;
-          return updated;
+        const updated = stickyNotesRef.current.map((n) => {
+          const patch = noteMap.get(n.id);
+          return patch ? { ...n, x: patch.x, y: patch.y } : n;
         });
+        stickyNotesRef.current = updated;
+        setStickyNotes(updated);
       }
 
       triggerSave(true);
@@ -1466,26 +1634,24 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
 
       if (strokeIds.length > 0) {
         const strokeIdSet = new Set(strokeIds);
-        setPageStrokes((prev) => {
-          const pageList = prev[pageNum];
-          if (!pageList) return prev;
+        const prev = pageStrokesRef.current;
+        const pageList = prev[pageNum];
+        if (pageList) {
           const updatedList = pageList.filter((s) => !strokeIdSet.has(s.id));
           const updated = {
             ...prev,
             [pageNum]: updatedList,
           };
           pageStrokesRef.current = updated;
-          return updated;
-        });
+          setPageStrokes(updated);
+        }
       }
 
       if (noteIds.length > 0) {
         const noteIdSet = new Set(noteIds);
-        setStickyNotes((prev) => {
-          const updated = prev.filter((n) => !noteIdSet.has(n.id));
-          stickyNotesRef.current = updated;
-          return updated;
-        });
+        const updated = stickyNotesRef.current.filter((n) => !noteIdSet.has(n.id));
+        stickyNotesRef.current = updated;
+        setStickyNotes(updated);
         setActiveStickyNote((prev) => {
           if (prev && noteIdSet.has(prev.id)) {
             setIsStickyDrawerOpen(false);
@@ -1523,11 +1689,9 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
         isBold: false,
         createdAt: new Date().toISOString(),
       };
-      setStickyNotes((prev) => {
-        const updated = [...prev, newNote];
-        stickyNotesRef.current = updated;
-        return updated;
-      });
+      const updated = [...stickyNotesRef.current, newNote];
+      stickyNotesRef.current = updated;
+      setStickyNotes(updated);
       setActiveStickyNote(newNote);
       setIsStickyDrawerOpen(true);
       triggerSave(true);
@@ -1543,12 +1707,13 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
   const handleUpdateStickyNote = useCallback((updated: StickyNoteItem) => {
     pushAnnotationHistory({ coalesceStickyNoteId: updated.id });
     hasSessionEditsRef.current = true;
+    const prevList = stickyNotesRef.current;
+    const updatedList = prevList.some((n) => n.id === updated.id)
+      ? prevList.map((n) => (n.id === updated.id ? updated : n))
+      : [...prevList, updated];
+    stickyNotesRef.current = updatedList;
     setActiveStickyNote(updated);
-    setStickyNotes((prev) => {
-      const updatedList = prev.map((n) => (n.id === updated.id ? updated : n));
-      stickyNotesRef.current = updatedList;
-      return updatedList;
-    });
+    setStickyNotes(updatedList);
     triggerSave(false);
   }, [pushAnnotationHistory, triggerSave]);
 
@@ -1556,11 +1721,9 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
     if (!stickyNotesRef.current.some((n) => n.id === id)) return;
     pushAnnotationHistory();
     hasSessionEditsRef.current = true;
-    setStickyNotes((prev) => {
-      const updated = prev.filter((n) => n.id !== id);
-      stickyNotesRef.current = updated;
-      return updated;
-    });
+    const updated = stickyNotesRef.current.filter((n) => n.id !== id);
+    stickyNotesRef.current = updated;
+    setStickyNotes(updated);
     setIsStickyDrawerOpen(false);
     setActiveStickyNote(null);
     setSelectedItem((prev) => (prev?.type === 'note' && prev.id === id ? null : prev));
@@ -3705,13 +3868,22 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
                   onAddNote={onAddNote}
                   onUpdateNote={onUpdateNote}
                   onDeleteNote={onDeleteNote}
-                  studyFiles={
-                    uniqueSavedFiles && uniqueSavedFiles.length > 0
-                      ? uniqueSavedFiles.map((f) => (f.id === currentFile?.id ? { ...f, stickyNotes } : f))
-                      : currentFile
-                      ? [{ ...currentFile, stickyNotes }]
-                      : []
-                  }
+                  studyFiles={(() => {
+                    if (!currentFile) return uniqueSavedFiles || [];
+                    const currentNorm = normalizeFileName(currentFile.name);
+                    if (!uniqueSavedFiles || uniqueSavedFiles.length === 0) {
+                      return [{ ...currentFile, stickyNotes }];
+                    }
+                    let matched = false;
+                    const mapped = uniqueSavedFiles.map((f) => {
+                      if (f.id === currentFile.id || normalizeFileName(f.name) === currentNorm) {
+                        matched = true;
+                        return { ...f, stickyNotes };
+                      }
+                      return f;
+                    });
+                    return matched ? mapped : [{ ...currentFile, stickyNotes }, ...mapped];
+                  })()}
                   onOpenFileAtPage={(_file, p) => {
                     setIsNotesModalOpen(false);
                     scrollToPage(p);
@@ -3798,7 +3970,7 @@ const OpenFileViewComponent: React.FC<OpenFileViewProps> = ({
 
       {/* Manual Save Toast Notification */}
       {showSavedToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-neutral-900/95 dark:bg-neutral-800/95 dark:border dark:border-neutral-700 backdrop-blur-xs text-white px-4 py-2 rounded-2xl shadow-[0_20px_48px_-6px_rgba(0,0,0,0.35)] flex items-center gap-2 text-xs font-semibold animate-ios-popover-open pointer-events-none">
+        <div className="fixed top-16 inset-x-0 mx-auto w-fit z-50 bg-neutral-900 dark:bg-neutral-800 dark:border dark:border-neutral-700 text-white px-4 py-2 rounded-2xl shadow-[0_20px_48px_-6px_rgba(0,0,0,0.35)] flex items-center gap-2 text-xs font-semibold animate-ios-popover-open pointer-events-none">
           <Check className="w-4 h-4 text-emerald-400" />
           <span>{showSavedToast}</span>
         </div>

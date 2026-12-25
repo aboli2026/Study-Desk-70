@@ -63,7 +63,7 @@ export const Navigation: React.FC<NavigationProps> = React.memo(({
       <div className="hidden md:flex w-64 lg:w-72 h-full bg-[#f7f7f9] border border-neutral-300/80 dark:bg-neutral-900 dark:border-neutral-800 rounded-3xl shadow-[0_8px_24px_-6px_rgba(0,0,0,0.08),0_2px_6px_-2px_rgba(0,0,0,0.04)] dark:shadow-[0_14px_34px_-4px_rgba(0,0,0,0.6)] flex-col shrink-0 select-none overflow-hidden">
         {/* Brand Header */}
         <div className="mx-3.5 px-0.5 pt-4 pb-3 border-b border-neutral-200 dark:border-neutral-800 flex items-center gap-3 shrink-0">
-          <div className="app-accent-bg w-9 h-9 rounded-xl bg-neutral-900 dark:bg-neutral-800 dark:border dark:border-neutral-700 text-white flex items-center justify-center shadow-md">
+          <div className="app-accent-bg w-9 h-9 rounded-xl bg-neutral-900 dark:bg-neutral-800 dark:border dark:border-neutral-700 text-white flex items-center justify-center shadow-md transition-all duration-200">
             <BookOpen className="w-5 h-5" />
           </div>
           <div>

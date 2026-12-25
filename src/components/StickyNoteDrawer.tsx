@@ -11,6 +11,7 @@ import {
   Loader2,
   ZoomIn,
   Plus,
+  Minus,
   ChevronRight,
   ChevronLeft,
 } from 'lucide-react';
@@ -116,6 +117,16 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
   const [color, setColor] = useState('#fef08a');
   const [textColor, setTextColor] = useState('#000000');
   const [isBold, setIsBold] = useState(false);
+  const [fontSize, setFontSize] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('study_sticky_font_size');
+      const num = Number(saved);
+      if (saved !== null && Number.isFinite(num) && num >= 10 && num <= 20) {
+        return Math.round(num);
+      }
+    } catch {}
+    return 13;
+  });
   const [images, setImages] = useState<string[]>([]);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -123,6 +134,12 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
   const [showDeleteNoteConfirm, setShowDeleteNoteConfirm] = useState(false);
   const [showDeleteAllImagesConfirm, setShowDeleteAllImagesConfirm] = useState(false);
   const [deleteImageIndexConfirm, setDeleteImageIndexConfirm] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('study_sticky_font_size', String(fontSize));
+    } catch {}
+  }, [fontSize]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
@@ -494,10 +511,12 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
     }
   };
 
+  const activeColorPreset = PRESET_COLORS.find((p) => p.bg.toLowerCase() === color.toLowerCase());
+
   const drawerMarkup = (
     <>
       <div
-        className="fixed inset-0 z-[9999] overflow-hidden select-none bg-black/50 dark:bg-black/70 backdrop-blur-2xs flex justify-end"
+        className="fixed inset-0 z-[9999] overflow-hidden select-none bg-black/45 dark:bg-black/68 backdrop-blur-2xs flex justify-end"
         onClick={handleClose}
         onDragOver={(e) => {
           e.preventDefault();
@@ -508,11 +527,19 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
         dir="rtl"
       >
         <div
-          className={`w-full sm:w-[600px] md:w-[680px] lg:w-[740px] max-w-full h-full bg-white border-r border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800 shadow-[0_24px_60px_-8px_rgba(0,0,0,0.22)] dark:shadow-[0_24px_60px_-8px_rgba(0,0,0,0.75)] flex flex-col justify-between animate-in slide-in-from-left duration-250 ${
-            isDraggingOver ? 'ring-4 ring-blue-500/50' : ''
+          className={`relative w-full sm:w-[600px] md:w-[680px] lg:w-[740px] max-w-full h-full bg-white dark:bg-neutral-900 border-r border-neutral-200/90 dark:border-neutral-800 shadow-[0_24px_70px_-10px_rgba(0,0,0,0.28)] dark:shadow-[0_24px_70px_-10px_rgba(0,0,0,0.82)] flex flex-col justify-between animate-in slide-in-from-left duration-250 ${
+            isDraggingOver ? 'ring-2 ring-inset ring-blue-500' : ''
           }`}
           onClick={(e) => e.stopPropagation()}
         >
+          {/* Drag-over Drop Banner */}
+          {isDraggingOver && (
+            <div className="pointer-events-none absolute inset-4 z-50 rounded-2xl border-2 border-dashed border-blue-500 bg-blue-50/90 dark:bg-blue-950/85 flex flex-col items-center justify-center gap-2 text-blue-700 dark:text-blue-200">
+              <ImageIcon className="w-8 h-8" />
+              <span className="text-sm font-bold">تصاویر را اینجا رها کنید تا پیوست شوند</span>
+            </div>
+          )}
+
           {/* Hidden Multi-File Input */}
           <input
             ref={fileInputRef}
@@ -524,179 +551,246 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
           />
 
           {/* Drawer Header */}
-          <div className="px-4 py-2.5 flex items-center justify-between bg-white dark:bg-neutral-900 border-b border-neutral-100 dark:border-neutral-800 relative z-10 shrink-0 gap-2">
-            <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-              <div
-                className="w-3 h-3 rounded-full ring-2 ring-white dark:ring-neutral-800 shadow-xs shrink-0"
+          <div className="px-4 sm:px-5 py-3 flex items-center justify-between bg-white dark:bg-neutral-900 border-b border-neutral-100 dark:border-neutral-800/90 relative z-10 shrink-0 gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ring-1 ring-black/10 dark:ring-white/15 shadow-xs transition-colors duration-150"
                 style={{ backgroundColor: color }}
-              />
+                title={activeColorPreset?.name || 'رنگ یادداشت'}
+              >
+                <Bookmark className="w-4 h-4 text-neutral-900 stroke-[2.2]" />
+              </span>
               <div className="min-w-0">
-                <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5 truncate">
-                  <Bookmark className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400 shrink-0" />
-                  <span className="truncate">
-                    {fileName ? `${fileName} - ` : ''}یادداشت صفحه {note.pageNumber}
-                  </span>
+                <h3 className="text-[14px] font-bold text-neutral-900 dark:text-neutral-100 leading-tight truncate">
+                  یادداشت صفحه {note.pageNumber}
                 </h3>
-                {note.createdAt && (
-                  <p className="text-[10px] text-neutral-400 dark:text-neutral-500 font-mono flex items-center gap-1 mt-0.5">
-                    <Clock className="w-2.5 h-2.5 shrink-0" />
-                    <span>{formatDisplayDate(note.createdAt)}</span>
-                  </p>
-                )}
+                <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
+                  {fileName && (
+                    <>
+                      <span className="truncate max-w-[160px] sm:max-w-[240px]">{fileName}</span>
+                      {note.createdAt && <span aria-hidden="true">·</span>}
+                    </>
+                  )}
+                  {note.createdAt && (
+                    <span className="inline-flex items-center gap-1 font-mono tabular-nums shrink-0">
+                      <Clock className="w-3 h-3 shrink-0 opacity-75" />
+                      <span>{formatDisplayDate(note.createdAt)}</span>
+                    </span>
+                  )}
+                </div>
               </div>
+            </div>
 
+            <div className="flex items-center gap-1.5 shrink-0">
               {/* Navigation between notes in this document */}
               {hasMultipleNotes && currentIndex !== -1 && (
-                <div className="flex items-center gap-1 mr-1 px-2 py-0.5 bg-neutral-100/85 dark:bg-neutral-800 rounded-full text-xs font-mono text-neutral-600 dark:text-neutral-300">
+                <div className="flex items-center gap-0.5 p-0.5 bg-neutral-100/90 dark:bg-neutral-800 rounded-xl text-neutral-700 dark:text-neutral-200 border border-neutral-200/60 dark:border-neutral-700/60">
                   <button
                     type="button"
                     onClick={() => handleNavigateNote('prev')}
-                    className="p-0.5 hover:text-neutral-900 hover:bg-neutral-200/70 dark:hover:text-white dark:hover:bg-neutral-700 rounded-full cursor-pointer transition-colors"
+                    className="w-7 h-7 flex items-center justify-center hover:text-neutral-950 hover:bg-white dark:hover:text-white dark:hover:bg-neutral-700 rounded-lg cursor-pointer transition-colors"
                     title="یادداشت قبلی"
+                    aria-label="یادداشت قبلی"
                   >
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-4 h-4" />
                   </button>
-                  <span className="tabular-nums font-semibold px-1 text-[11px]">
+                  <span className="tabular-nums font-mono font-bold px-1.5 text-[11px] whitespace-nowrap">
                     {currentIndex + 1} از {allNotes!.length}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleNavigateNote('next')}
-                    className="p-0.5 hover:text-neutral-900 hover:bg-neutral-200/70 dark:hover:text-white dark:hover:bg-neutral-700 rounded-full cursor-pointer transition-colors"
+                    className="w-7 h-7 flex items-center justify-center hover:text-neutral-950 hover:bg-white dark:hover:text-white dark:hover:bg-neutral-700 rounded-lg cursor-pointer transition-colors"
                     title="یادداشت بعدی"
+                    aria-label="یادداشت بعدی"
                   >
-                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
                 </div>
               )}
-            </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+              {hasMultipleNotes && currentIndex !== -1 && (
+                <div className="w-px h-5 bg-neutral-200/80 dark:bg-neutral-800 mx-0.5" aria-hidden="true" />
+              )}
+
               <button
                 type="button"
                 onClick={handleOpenDeleteConfirm}
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 hover:bg-red-50 dark:text-neutral-500 dark:hover:text-rose-400 dark:hover:bg-rose-950/60 cursor-pointer ios-spring-btn"
+                className="w-8 h-8 rounded-xl text-neutral-400 hover:text-rose-600 hover:bg-rose-50 dark:text-neutral-500 dark:hover:text-rose-400 dark:hover:bg-rose-950/60 flex items-center justify-center cursor-pointer transition-colors ios-spring-btn"
                 title="حذف یادداشت"
+                aria-label="حذف یادداشت"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
               <button
+                type="button"
                 onClick={handleClose}
-                className="w-8 h-8 rounded-full bg-rose-500 hover:bg-rose-600 active:scale-90 text-white flex items-center justify-center cursor-pointer shadow-sm shadow-rose-500/25 ios-spring-btn transition-transform"
+                className="w-8 h-8 rounded-xl bg-neutral-100 hover:bg-neutral-200/80 text-neutral-600 hover:text-neutral-950 dark:bg-neutral-800 dark:hover:bg-neutral-700 dark:text-neutral-300 dark:hover:text-white flex items-center justify-center cursor-pointer transition-colors ios-spring-btn"
                 title="خروج و بستن"
                 aria-label="خروج و بستن"
               >
-                <X className="w-4 h-4 stroke-[2.5]" />
+                <X className="w-4 h-4 stroke-[2.25]" />
               </button>
             </div>
           </div>
 
-          {/* Drawer Body Form - Tight chrome so the sticky textbox stretches full height */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col gap-2.5">
-            {/* Compact Note Title */}
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onPaste={handleTitlePaste}
-              placeholder="عنوان یادداشت..."
-              aria-label="عنوان یادداشت"
-              className="w-full px-3.5 py-2 text-sm sm:text-base bg-neutral-100/80 dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900/15 dark:focus:ring-white/20 focus:border-neutral-400 dark:focus:border-neutral-500 focus:bg-white dark:focus:bg-neutral-800 transition-colors font-semibold text-neutral-950 dark:text-neutral-100 dark:placeholder:text-neutral-500 text-right shrink-0"
-              dir="rtl"
-            />
-
-            {/* Unified Compact Bar: Color Swatches + Formatting & Image Tools */}
-            <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {PRESET_COLORS.map((preset) => {
-                  const isSelected = color === preset.bg;
-                  return (
-                    <button
-                      key={preset.bg}
-                      type="button"
-                      onClick={() => handleSelectColor(preset.bg)}
-                      className={`w-6 h-6 rounded-full flex items-center justify-center cursor-pointer ios-spring-tool transition-transform shadow-2xs ${
-                        isSelected
-                          ? 'scale-110 ring-2 ring-neutral-900 dark:ring-white ring-offset-1 dark:ring-offset-neutral-900'
-                          : 'hover:scale-105 opacity-85 hover:opacity-100'
-                      }`}
-                      style={{ backgroundColor: preset.bg }}
-                      title={preset.name}
-                      aria-label={preset.name}
-                    >
-                      {isSelected && (
-                        <Check
-                          className="w-3 h-3"
-                          style={{ color: preset.text }}
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => setIsBold(!isBold)}
-                  className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg cursor-pointer ios-spring-btn transition-colors ${
-                    isBold
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-xs'
-                      : 'bg-neutral-100/85 text-neutral-700 hover:bg-neutral-200/80 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700'
-                  }`}
-                  title="متن بولد (ضخیم)"
-                >
-                  <Bold className="w-3.5 h-3.5" />
-                  <span>بولد</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploadingImage}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-neutral-100/85 hover:bg-neutral-200/80 text-neutral-800 dark:bg-neutral-800 dark:hover:bg-neutral-700 dark:text-neutral-100 cursor-pointer ios-spring-btn transition-colors"
-                  title="انتخاب یا پیست چند عکس در استیکی‌نوت"
-                >
-                  {isUploadingImage ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />
-                  ) : (
-                    <ImageIcon className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                  )}
-                  <span>{images.length > 0 ? `عکس (${images.length})` : 'افزودن عکس'}</span>
-                </button>
-
-                {images.length > 0 && (
+          {/* Unified Compact Toolbar: Paper Color Swatches + Formatting & Image Actions */}
+          <div className="px-4 sm:px-5 py-2.5 bg-neutral-50/80 dark:bg-neutral-900 border-b border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between gap-2.5 flex-wrap shrink-0">
+            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-neutral-800/85 border border-neutral-200/75 dark:border-neutral-700/70 shadow-2xs">
+              {PRESET_COLORS.map((preset) => {
+                const isSelected = color === preset.bg;
+                return (
                   <button
+                    key={preset.bg}
                     type="button"
-                    onClick={() => setShowDeleteAllImagesConfirm(true)}
-                    className="flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 dark:text-rose-400 dark:bg-rose-950/50 dark:hover:bg-rose-950/80 cursor-pointer transition-colors"
-                    title="حذف تمام عکس‌ها"
+                    onClick={() => handleSelectColor(preset.bg)}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 ${
+                      isSelected
+                        ? 'scale-105 ring-2 ring-neutral-900 dark:ring-white ring-offset-1 ring-offset-white dark:ring-offset-neutral-800'
+                        : 'hover:scale-110 active:scale-95'
+                    }`}
+                    style={{
+                      backgroundColor: preset.bg,
+                      boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.08)',
+                    }}
+                    title={preset.name}
+                    aria-label={preset.name}
+                    aria-pressed={isSelected}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">حذف عکس‌ها</span>
+                    {isSelected && (
+                      <Check
+                        className="w-3.5 h-3.5 stroke-[2.8]"
+                        style={{ color: preset.text }}
+                      />
+                    )}
                   </button>
-                )}
-              </div>
+                );
+              })}
             </div>
 
-            {/* Unified Sticky Note Canvas - Stretches across remaining drawer height */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {/* Font Size Stepper */}
+              <div
+                className="flex items-center gap-0.5 p-0.5 rounded-xl bg-white dark:bg-neutral-800/85 border border-neutral-200/80 dark:border-neutral-700/70"
+                role="group"
+                aria-label="اندازه فونت یادداشت"
+              >
+                <button
+                  type="button"
+                  onClick={() => setFontSize((prev) => Math.max(10, prev - 1))}
+                  disabled={fontSize <= 10}
+                  className="w-6 h-6 flex items-center justify-center rounded-lg text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-700 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  title="کوچک‌تر کردن فونت"
+                  aria-label="کوچک‌تر کردن فونت"
+                >
+                  <Minus className="w-3 h-3 stroke-[2.5]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFontSize(13)}
+                  className="min-w-[26px] px-1 h-6 flex items-center justify-center rounded-md font-mono text-[11px] font-bold tabular-nums text-neutral-800 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-700 cursor-pointer transition-colors"
+                  title="اندازه فونت (کلیک برای بازنشانی به ۱۳)"
+                >
+                  {fontSize}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFontSize((prev) => Math.min(20, prev + 1))}
+                  disabled={fontSize >= 20}
+                  className="w-6 h-6 flex items-center justify-center rounded-lg text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-neutral-700 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  title="بزرگ‌تر کردن فونت"
+                  aria-label="بزرگ‌تر کردن فونت"
+                >
+                  <Plus className="w-3 h-3 stroke-[2.5]" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsBold(!isBold)}
+                aria-pressed={isBold}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl cursor-pointer ios-spring-btn transition-colors whitespace-nowrap ${
+                  isBold
+                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-xs'
+                    : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200/80 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700 dark:border-neutral-700/70'
+                }`}
+                title="متن بولد (ضخیم)"
+              >
+                <Bold className="w-3.5 h-3.5" />
+                <span>بولد</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploadingImage}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-white hover:bg-neutral-100 text-neutral-800 border border-neutral-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 dark:text-neutral-100 dark:border-neutral-700/70 cursor-pointer ios-spring-btn transition-colors whitespace-nowrap"
+                title="انتخاب یا پیست چند عکس در استیکی‌نوت"
+              >
+                {isUploadingImage ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />
+                ) : (
+                  <ImageIcon className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-300" />
+                )}
+                <span>{images.length > 0 ? `عکس (${images.length})` : 'افزودن عکس'}</span>
+              </button>
+
+              {images.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteAllImagesConfirm(true)}
+                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-xl text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 dark:text-rose-400 dark:bg-rose-950/50 dark:hover:bg-rose-950/80 dark:border-rose-900/60 cursor-pointer transition-colors whitespace-nowrap"
+                  title="حذف تمام عکس‌ها"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">حذف عکس‌ها</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Drawer Body: Seamless Unified Sticky-Note Paper Sheet */}
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col bg-neutral-50/45 dark:bg-neutral-950/35">
             <div
               onClick={(e) => {
                 if (e.target === e.currentTarget) {
                   editorRef.current?.focus();
                 }
               }}
-              className="sticky-paper-box rounded-2xl p-3 sm:p-3.5 border border-black/15 shadow-[0_6px_18px_-4px_rgba(0,0,0,0.10),0_2px_6px_-1px_rgba(0,0,0,0.05)] flex-1 flex flex-col min-h-[300px] min-w-0 transition-colors cursor-text"
-              style={{ backgroundColor: color }}
+              className="sticky-paper-box rounded-[22px] p-4 sm:p-5 border border-black/[0.08] flex-1 flex flex-col min-h-[320px] min-w-0 transition-colors duration-150 cursor-text"
+              style={{
+                backgroundColor: color,
+                boxShadow:
+                  '0 12px 32px -12px rgba(0,0,0,0.16), 0 2px 8px -2px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.55)',
+              }}
             >
-              {/* Rich ContentEditable Note Paper (renders ChatGPT tables, lists, & formatted text cleanly) */}
+              {/* Inline Note Title directly on the paper */}
+              <div className="pb-2 mb-2.5 border-b border-black/[0.09] shrink-0">
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  onPaste={handleTitlePaste}
+                  placeholder="عنوان یادداشت..."
+                  aria-label="عنوان یادداشت"
+                  className="w-full px-1 py-0.5 font-extrabold bg-transparent border-none focus:outline-none text-neutral-950 placeholder:text-neutral-900/35 text-right"
+                  style={{
+                    color: '#0a0a0a',
+                    fontSize: `${Math.min(22, Math.max(13, fontSize + 2))}px`,
+                  }}
+                  dir="rtl"
+                />
+              </div>
+
+              {/* Rich ContentEditable Note Paper */}
               <div className="relative flex-1 flex flex-col min-h-0 min-w-0">
                 {isContentEmpty && (
                   <div
-                    className="absolute inset-0 px-1 py-0.5 text-sm sm:text-base leading-relaxed text-neutral-600/65 pointer-events-none select-none text-right"
+                    className="absolute inset-0 px-1 py-0.5 leading-[1.75] text-neutral-900/45 pointer-events-none select-none text-right"
+                    style={{ fontSize: `${fontSize}px` }}
                     dir="rtl"
                   >
-                    متن یادداشت، نکته یا خلاصه درس را بنویسید (می‌توانید متن و جدول‌های چت‌جی‌پی‌تی یا عکس با Ctrl+V پیست کنید)...
+                    متن یادداشت، نکته یا خلاصه درس را بنویسید (می‌توانید متن، جدول یا عکس را با Ctrl+V پیست کنید)...
                   </div>
                 )}
                 <div
@@ -715,10 +809,11 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
                     handleRichEditorTableKeyDown(e, (html) => setContent(html));
                   }}
                   onPaste={handleContentPaste}
-                  className="study-rich-content w-full h-full bg-transparent border-none focus:outline-none text-sm sm:text-base leading-relaxed font-sans flex-1 min-h-0 text-right px-1 py-0.5 select-text overflow-y-auto custom-column-scroll text-neutral-950"
+                  className="study-rich-content w-full h-full bg-transparent border-none focus:outline-none leading-[1.75] font-sans flex-1 min-h-0 text-right px-1 py-0.5 select-text overflow-y-auto custom-column-scroll text-neutral-950"
                   dir="rtl"
                   style={{
                     color: '#0a0a0a',
+                    fontSize: `${fontSize}px`,
                     fontWeight: isBold ? 800 : 400,
                   }}
                 />
@@ -730,27 +825,26 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
                 />
               </div>
 
-              {/* Compact Image Preset Thumbnail Strip - Small, space-saving preview */}
+              {/* Compact Image Attachment Strip */}
               {images.length > 0 && (
-                <div className="mt-2.5 pt-2.5 border-t border-black/10 shrink-0">
+                <div className="mt-3 pt-3 border-t border-black/[0.09] shrink-0">
                   <div
-                    className="flex items-center justify-between mb-1.5 text-xs font-bold text-neutral-950"
-                    style={{ color: '#000000' }}
+                    className="flex items-center justify-between mb-2 text-xs font-bold"
+                    style={{ color: '#0a0a0a' }}
                   >
-                    <span className="flex items-center gap-1.5 opacity-90">
+                    <span className="flex items-center gap-1.5 opacity-85">
                       <ImageIcon className="w-3.5 h-3.5" />
-                      <span>تصاویر پیوست ({images.length})</span>
-                      <span className="text-[10px] font-normal opacity-70">
-                        (برای زوم کلیک کنید)
-                      </span>
+                      <span>تصاویر پیوست</span>
+                      <span aria-hidden="true" className="opacity-50">·</span>
+                      <span className="tabular-nums font-mono">{images.length}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="text-[11px] font-bold opacity-80 hover:opacity-100 flex items-center gap-1 cursor-pointer transition-opacity"
+                      className="text-[11px] font-bold opacity-75 hover:opacity-100 flex items-center gap-1 cursor-pointer transition-opacity"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>افزودن عکس</span>
+                      <span>افزودن</span>
                     </button>
                   </div>
 
@@ -759,7 +853,7 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
                     {images.map((img, idx) => (
                       <div
                         key={idx}
-                        className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border border-black/15 bg-white/80 group shadow-2xs shrink-0 cursor-pointer hover:ring-2 hover:ring-black/40 transition-all select-none"
+                        className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border border-black/12 bg-white/85 group shadow-xs shrink-0 cursor-pointer hover:ring-2 hover:ring-black/35 transition-all select-none"
                         onClick={() => setLightboxIndex(idx)}
                         title="کلیک برای باز شدن تمام‌صفحه با قابلیت زوم"
                       >
@@ -769,14 +863,12 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
                           className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105 pointer-events-none"
                           loading="lazy"
                         />
-                        {/* Image Index Tag */}
-                        <div className="absolute top-1 right-1 px-1.5 py-0.2 rounded-md bg-black/70 text-white text-[9px] font-mono font-bold backdrop-blur-xs">
+                        <div className="absolute top-1 right-1 px-1.5 py-0.2 rounded-md bg-black/70 text-white text-[9px] font-mono font-bold">
                           {idx + 1}
                         </div>
 
-                        {/* Hover Action Overlay */}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1 text-white">
-                          <div className="p-1 rounded-md bg-black/50 text-white shadow-xs" title="زوم و بزرگ‌نمایی">
+                          <div className="p-1 rounded-md bg-black/55 text-white shadow-xs" title="زوم و بزرگ‌نمایی">
                             <ZoomIn className="w-3.5 h-3.5" />
                           </div>
                           <button
@@ -785,7 +877,7 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
                               e.stopPropagation();
                               setDeleteImageIndexConfirm(idx);
                             }}
-                            className="p-1 rounded-md bg-rose-600/90 hover:bg-rose-700 text-white cursor-pointer shadow-xs"
+                            className="p-1 rounded-md bg-rose-600/95 hover:bg-rose-700 text-white cursor-pointer shadow-xs"
                             title="حذف این عکس"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -794,16 +886,15 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
                       </div>
                     ))}
 
-                    {/* Add Image inline slot */}
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border-2 border-dashed border-black/20 hover:border-black/50 hover:bg-black/5 transition-all flex flex-col items-center justify-center gap-0.5 text-xs font-semibold cursor-pointer shrink-0"
+                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border-2 border-dashed border-black/18 hover:border-black/45 hover:bg-black/5 transition-all flex flex-col items-center justify-center gap-0.5 text-xs font-semibold cursor-pointer shrink-0"
                       style={{ color: textColor }}
                       title="افزودن تصویر جدید"
                     >
                       <Plus className="w-4 h-4 opacity-70" />
-                      <span className="text-[10px] opacity-80 font-bold">+ عکس</span>
+                      <span className="text-[10px] opacity-80 font-bold">عکس</span>
                     </button>
                   </div>
                 </div>
@@ -812,12 +903,20 @@ const StickyNoteDrawerComponent: React.FC<StickyNoteDrawerProps> = ({
           </div>
 
           {/* Drawer Footer Action */}
-          <div className="px-4 py-2.5 bg-white dark:bg-neutral-900 border-t border-neutral-100 dark:border-neutral-800 relative z-10 shrink-0">
+          <div className="px-4 sm:px-5 py-3 bg-white dark:bg-neutral-900 border-t border-neutral-100 dark:border-neutral-800/90 relative z-10 shrink-0 flex items-center gap-2.5">
             <button
-              onClick={handleSave}
-              className="w-full py-2.5 sm:py-3 px-5 text-xs sm:text-sm font-bold text-white bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 rounded-xl flex items-center justify-center gap-2 shadow-sm cursor-pointer ios-spring-btn"
+              type="button"
+              onClick={handleClose}
+              className="px-4 py-2.5 text-xs sm:text-sm font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200/80 dark:text-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 rounded-xl cursor-pointer transition-colors whitespace-nowrap"
             >
-              <Check className="w-4 h-4" />
+              بستن
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="flex-1 py-2.5 px-5 text-xs sm:text-sm font-bold text-white bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 rounded-xl flex items-center justify-center gap-2 shadow-sm cursor-pointer ios-spring-btn whitespace-nowrap"
+            >
+              <Check className="w-4 h-4 stroke-[2.5]" />
               <span>ذخیره تغییرات</span>
             </button>
           </div>

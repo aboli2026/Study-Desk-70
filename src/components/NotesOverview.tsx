@@ -41,6 +41,17 @@ export const NOTE_SORT_OPTIONS: Record<
 };
 
 export const NOTES_SORT_STORAGE_KEY = 'study_notes_sort_by';
+const STICKY_SORT_STORAGE_KEY = 'study_sticky_sort_by';
+type StickySortOption = 'newest' | 'oldest' | 'page-asc' | 'page-desc';
+const STICKY_SORT_OPTIONS: Record<
+  StickySortOption,
+  { label: string; shortLabel: string; icon: React.FC<{ className?: string }> }
+> = {
+  newest: { label: 'جدیدترین استیکی‌نوت‌ها', shortLabel: 'جدیدترین', icon: Clock },
+  oldest: { label: 'قدیمی‌ترین استیکی‌نوت‌ها', shortLabel: 'قدیمی‌ترین', icon: Calendar },
+  'page-asc': { label: 'شماره صفحه (۱ به آخر)', shortLabel: 'صفحه (صعودی)', icon: BookOpen },
+  'page-desc': { label: 'شماره صفحه (آخر به ۱)', shortLabel: 'صفحه (نزولی)', icon: BookOpen },
+};
 
 export function getNoteTimestamp(note: NoteItem, field?: 'createdAt' | 'updatedAt'): number {
   if (field === 'createdAt') {
@@ -372,7 +383,7 @@ interface ActiveViewerItem {
   images?: string[];
 }
 
-const CARD_BATCH_SIZE = 24;
+const CARD_BATCH_SIZE = 48;
 
 interface StickyNoteGridCardProps {
   entry: FileStickyNoteEntry;
@@ -890,6 +901,20 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
     } catch {}
   }, [sortBy]);
 
+  const [stickySortBy, setStickySortBy] = useState<StickySortOption>(() => {
+    try {
+      const saved = localStorage.getItem(STICKY_SORT_STORAGE_KEY);
+      if (saved && saved in STICKY_SORT_OPTIONS) return saved as StickySortOption;
+    } catch {}
+    return 'newest';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STICKY_SORT_STORAGE_KEY, stickySortBy);
+    } catch {}
+  }, [stickySortBy]);
+
   // Category Submenu Dropdown Popover Anchor (زیرمجموعه کشویی دسته‌بندی‌ها دقیقاً مانند کتابخانه)
   const [isCategorySubmenuOpen, setIsCategorySubmenuOpen] = useState(false);
   const categorySubmenuRef = useRef<HTMLDivElement | null>(null);
@@ -1207,23 +1232,32 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
       idStr: string;
     }[] = [];
 
-    const seenKeys = new Set<string>();
+    const seenExactKeys = new Set<string>();
     (studyFiles || []).forEach((file) => {
       const notesList = file.stickyNotes;
       if (!notesList || notesList.length === 0) return;
       for (let i = 0; i < notesList.length; i++) {
         const note = notesList[i];
-        const idStr = String(note.id);
-        const compositeKey = `${file.id}-${idStr}`;
-        if (seenKeys.has(compositeKey)) continue;
-        seenKeys.add(compositeKey);
+        if (!note) continue;
+        const rawId = note.id !== undefined && note.id !== null ? String(note.id).trim() : '';
+        const normalizedPage = Number(note.pageNumber) || 1;
+        const idStr = rawId || `legacy_${file.id}_${normalizedPage}_${i}`;
+        const normalizedNote =
+          rawId && note.pageNumber === normalizedPage
+            ? note
+            : { ...note, id: idStr, pageNumber: normalizedPage };
+        const rx = Math.round((note.x || 0) * 100);
+        const ry = Math.round((note.y || 0) * 100);
+        const exactKey = `${file.id}::${idStr}::${normalizedPage}::${(note.title || '').trim()}::${(note.content || '').trim()}::${rx}::${ry}`;
+        if (seenExactKeys.has(exactKey)) continue;
+        seenExactKeys.add(exactKey);
         const idMatch = idStr.match(/(\d{10,14})/);
         items.push({
           entry: {
             fileId: file.id,
             fileName: file.name,
             file,
-            note,
+            note: normalizedNote,
           },
           time: extractTimestampFromAny(idStr, note.createdAt),
           numId: idMatch ? Number(idMatch[1]) : 0,
@@ -1239,7 +1273,19 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
   const allStickyNotes: FileStickyNoteEntry[] = useMemo(() => {
     const items = rawStickyEntries.slice();
     items.sort((a, b) => {
-      if (sortBy === 'newest') {
+      if (stickySortBy === 'page-asc' || stickySortBy === 'page-desc') {
+        if (a.entry.fileName !== b.entry.fileName) {
+          return a.entry.fileName.localeCompare(b.entry.fileName, 'fa');
+        }
+        const pageA = Number(a.entry.note.pageNumber) || 1;
+        const pageB = Number(b.entry.note.pageNumber) || 1;
+        if (pageA !== pageB) {
+          return stickySortBy === 'page-asc' ? pageA - pageB : pageB - pageA;
+        }
+        if (a.time !== b.time) return b.time - a.time;
+        return a.idStr.localeCompare(b.idStr, undefined, { numeric: true });
+      }
+      if (stickySortBy === 'newest') {
         if (a.time !== b.time) return b.time - a.time;
         if (a.numId !== b.numId) return b.numId - a.numId;
         if (a.idStr !== b.idStr) {
@@ -1247,7 +1293,7 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
           if (idComp !== 0) return idComp;
         }
         return (b.entry.note.pageNumber || 1) - (a.entry.note.pageNumber || 1);
-      } else if (sortBy === 'oldest') {
+      } else if (stickySortBy === 'oldest') {
         if (a.time !== b.time) return a.time - b.time;
         if (a.numId !== b.numId) return a.numId - b.numId;
         if (a.idStr !== b.idStr) {
@@ -1264,7 +1310,7 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
     });
 
     return items.map((item) => item.entry);
-  }, [rawStickyEntries, sortBy]);
+  }, [rawStickyEntries, stickySortBy]);
 
   useEffect(() => {
     return () => {
@@ -1295,6 +1341,13 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
   const activeSelectedFile = useMemo(() => {
     if (selectedFileId === 'all') return null;
     return filesWithStickyNotes.find((f) => f.id === selectedFileId) || null;
+  }, [selectedFileId, filesWithStickyNotes]);
+
+  // Reset stale file filter if the filtered file ID changed (e.g. after duplicate merge or delete)
+  useEffect(() => {
+    if (selectedFileId !== 'all' && !filesWithStickyNotes.some((f) => f.id === selectedFileId)) {
+      setSelectedFileId('all');
+    }
   }, [selectedFileId, filesWithStickyNotes]);
 
   // Count notes per folder with hierarchy rollup
@@ -1476,7 +1529,7 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
     if (!hasDeferredSearch) return map;
 
     for (const entry of allStickyNotes) {
-      const key = `${entry.fileId}-${entry.note.id}`;
+      const key = `${entry.fileId}-${entry.note.id}-${entry.note.pageNumber || 1}`;
       const contentRef = entry.note.content || '';
       const cached = STICKY_SEARCH_CACHE.get(entry.note);
       if (
@@ -1579,7 +1632,7 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
               return false;
             }
             if (queryTokens.length > 0) {
-              const key = `${entry.fileId}-${entry.note.id}`;
+              const key = `${entry.fileId}-${entry.note.id}-${entry.note.pageNumber || 1}`;
               const searchIdx = stickySearchIndexMap.get(key);
               const searchableText = searchIdx
                 ? searchIdx.searchableText
@@ -1598,7 +1651,7 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
     }
 
     const scored = matched.map((entry) => {
-      const key = `${entry.fileId}-${entry.note.id}`;
+      const key = `${entry.fileId}-${entry.note.id}-${entry.note.pageNumber || 1}`;
       const searchIdx = stickySearchIndexMap.get(key);
       const { rawContent, displayTitle } = getStickyDisplayData(entry.note);
       const matchAnalysis = analyzeSearchMatch(
@@ -2584,8 +2637,11 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
                       >
                         <FileText className="w-3.5 h-3.5 shrink-0" />
                         {activeSelectedFile ? (
-                          <span className="flex items-center gap-1.5 max-w-[160px] sm:max-w-[200px]">
+                          <span className="flex items-center gap-1.5 max-w-[190px] sm:max-w-[240px]">
                             <span className="truncate">فایل: {activeSelectedFile.name}</span>
+                            <span className="text-[11px] font-mono tabular-nums opacity-80 shrink-0">
+                              {activeSelectedFile.count}
+                            </span>
                           </span>
                         ) : (
                           <span>فایل‌ها و منابع</span>
@@ -2709,7 +2765,7 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
                     type="button"
                     onClick={() => setIsSortDropdownOpen(!isSortDropdownOpen)}
                     className={`h-9.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 border whitespace-nowrap shrink-0 ${
-                      sortBy !== 'newest'
+                      (activeTab === 'sticky-notes' ? stickySortBy !== 'newest' : sortBy !== 'newest')
                         ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 border-transparent shadow-xs'
                         : 'bg-white dark:bg-neutral-800/90 hover:bg-neutral-100 dark:hover:bg-neutral-800 border-neutral-200/80 dark:border-neutral-700/70 text-neutral-700 dark:text-neutral-200'
                     }`}
@@ -2717,7 +2773,9 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
                   >
                     <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
                     <span className="hidden sm:inline">
-                      {NOTE_SORT_OPTIONS[sortBy]?.shortLabel || 'جدیدترین'}
+                      {activeTab === 'sticky-notes'
+                        ? STICKY_SORT_OPTIONS[stickySortBy]?.shortLabel || 'جدیدترین'
+                        : NOTE_SORT_OPTIONS[sortBy]?.shortLabel || 'جدیدترین'}
                     </span>
                     <ChevronDown
                       className={`w-3 h-3 transition-transform duration-200 opacity-60 ${
@@ -2732,42 +2790,74 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="px-2.5 py-1.5 text-[11px] font-bold text-neutral-400 dark:text-neutral-500 mb-1 flex items-center justify-between">
-                        <span>مرتب‌سازی یادداشت‌ها</span>
+                        <span>{activeTab === 'sticky-notes' ? 'مرتب‌سازی استیکی‌نوت‌ها' : 'مرتب‌سازی یادداشت‌ها'}</span>
                         <ArrowUpDown className="w-3 h-3 text-neutral-400 dark:text-neutral-500" />
                       </div>
 
                       <div className="space-y-0.5">
-                        {(Object.keys(NOTE_SORT_OPTIONS) as NoteSortOption[]).map((key) => {
-                          const opt = NOTE_SORT_OPTIONS[key];
-                          const Icon = opt.icon;
-                          const isCurrent = sortBy === key;
+                        {activeTab === 'sticky-notes'
+                          ? (Object.keys(STICKY_SORT_OPTIONS) as StickySortOption[]).map((key) => {
+                              const opt = STICKY_SORT_OPTIONS[key];
+                              const Icon = opt.icon;
+                              const isCurrent = stickySortBy === key;
 
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              onClick={() => {
-                                setSortBy(key);
-                                setIsSortDropdownOpen(false);
-                              }}
-                              className={`w-full text-right px-2.5 py-2 rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                                isCurrent
-                                  ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 font-bold shadow-xs'
-                                  : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2">
-                                <Icon
-                                  className={`w-3.5 h-3.5 shrink-0 ${
-                                    isCurrent ? 'text-white dark:text-neutral-950' : 'text-neutral-400 dark:text-neutral-500'
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  onClick={() => {
+                                    setStickySortBy(key);
+                                    setIsSortDropdownOpen(false);
+                                  }}
+                                  className={`w-full text-right px-2.5 py-2 rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                                    isCurrent
+                                      ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 font-bold shadow-xs'
+                                      : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                                   }`}
-                                />
-                                <span>{opt.label}</span>
-                              </div>
-                              {isCurrent && <Check className="w-3.5 h-3.5 text-white dark:text-neutral-950 shrink-0" />}
-                            </button>
-                          );
-                        })}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <Icon
+                                      className={`w-3.5 h-3.5 shrink-0 ${
+                                        isCurrent ? 'text-white dark:text-neutral-950' : 'text-neutral-400 dark:text-neutral-500'
+                                      }`}
+                                    />
+                                    <span>{opt.label}</span>
+                                  </div>
+                                  {isCurrent && <Check className="w-3.5 h-3.5 text-white dark:text-neutral-950 shrink-0" />}
+                                </button>
+                              );
+                            })
+                          : (Object.keys(NOTE_SORT_OPTIONS) as NoteSortOption[]).map((key) => {
+                              const opt = NOTE_SORT_OPTIONS[key];
+                              const Icon = opt.icon;
+                              const isCurrent = sortBy === key;
+
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  onClick={() => {
+                                    setSortBy(key);
+                                    setIsSortDropdownOpen(false);
+                                  }}
+                                  className={`w-full text-right px-2.5 py-2 rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                                    isCurrent
+                                      ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 font-bold shadow-xs'
+                                      : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <Icon
+                                      className={`w-3.5 h-3.5 shrink-0 ${
+                                        isCurrent ? 'text-white dark:text-neutral-950' : 'text-neutral-400 dark:text-neutral-500'
+                                      }`}
+                                    />
+                                    <span>{opt.label}</span>
+                                  </div>
+                                  {isCurrent && <Check className="w-3.5 h-3.5 text-white dark:text-neutral-950 shrink-0" />}
+                                </button>
+                              );
+                            })}
                       </div>
                     </div>
                   )}
@@ -2775,14 +2865,19 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
 
                 {/* Filter Reset Button */}
                 {((activeTab === 'notes' && (selectedFolderId !== 'all' || searchQuery || sortBy !== 'newest')) ||
-                  (activeTab === 'sticky-notes' && (selectedFileId !== 'all' || searchQuery || sortBy !== 'newest'))) && (
+                  (activeTab === 'sticky-notes' && (selectedFileId !== 'all' || searchQuery || stickySortBy !== 'newest'))) && (
                   <button
                     type="button"
                     onClick={() => {
-                      if (activeTab === 'notes') handleSelectFolderFilter('all');
-                      if (activeTab === 'sticky-notes') handleSelectFileFilter('all');
+                      if (activeTab === 'notes') {
+                        handleSelectFolderFilter('all');
+                        setSortBy('newest');
+                      }
+                      if (activeTab === 'sticky-notes') {
+                        handleSelectFileFilter('all');
+                        setStickySortBy('newest');
+                      }
                       setSearchQuery('');
-                      setSortBy('newest');
                     }}
                     className="h-9.5 px-2.5 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                     title="پاک کردن فیلترها"
@@ -3169,8 +3264,9 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
                     </span>
                   </div>
                   <div className="space-y-1.5">
-                    {filteredStickyNotes.slice(0, searchResultLimit).map((entry) => {
-                      const key = `${entry.fileId}-${entry.note.id}`;
+                    {filteredStickyNotes.slice(0, searchResultLimit).map((entry, idx) => {
+                      const key = `${entry.fileId}-${entry.note.id}-${entry.note.pageNumber || 1}`;
+                      const renderKey = `${key}-${idx}`;
                       const { rawContent, displayTitle } = getStickyDisplayData(entry.note);
                       const noteBg = entry.note.color || '#fef08a';
                       const meta = stickySearchMetaMap.get(key);
@@ -3178,7 +3274,7 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
 
                       return (
                         <div
-                          key={key}
+                          key={renderKey}
                           className={`bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200/90 dark:border-neutral-800 border-r-[3px] px-2.5 sm:px-3 py-1.5 shadow-[0_1px_5px_-2px_rgba(0,0,0,0.06)] hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-[0_4px_12px_-3px_rgba(0,0,0,0.09)] dark:hover:shadow-[0_4px_12px_-3px_rgba(0,0,0,0.5)] transition-all group ${
                             matchAnalysis?.isExactPhraseMatch && matchAnalysis?.isMultiWord
                               ? 'ring-1 ring-emerald-400/70'
@@ -3305,42 +3401,54 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5">
-                    {filteredStickyNotes.slice(0, stickyCardLimit).map((entry) => {
-                      const key = `${entry.fileId}-${entry.note.id}`;
-                      const { rawContent, displayTitle } = getStickyDisplayData(entry.note);
+                  {(() => {
+                    const effectiveStickyLimit =
+                      selectedFileId !== 'all'
+                        ? Math.max(stickyCardLimit, Math.min(filteredStickyNotes.length, 250))
+                        : stickyCardLimit;
+                    return (
+                      <>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5">
+                          {filteredStickyNotes.slice(0, effectiveStickyLimit).map((entry, idx) => {
+                            const key = `${entry.fileId}-${entry.note.id}-${entry.note.pageNumber || 1}-${idx}`;
+                            const { rawContent, displayTitle } = getStickyDisplayData(entry.note);
 
-                      return (
-                        <StickyNoteGridCard
-                          key={key}
-                          entry={entry}
-                          rawContent={rawContent}
-                          displayTitle={displayTitle}
-                          onOpenViewer={handleOpenStickyViewer}
-                          onOpenFileAtPage={onOpenFileAtPage}
-                          onCopyText={handleCopyText}
-                          onOpenEdit={handleOpenEditStickyNote}
-                          onRequestDelete={setDeletingStickyNote}
-                          onOpenLightbox={setLightboxState}
-                        />
-                      );
-                    })}
-                  </div>
-                  {stickyCardLimit < filteredStickyNotes.length && (
-                    <div ref={stickyLoadMoreRef} className="pt-5 flex justify-center">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          startTransition(() => {
-                            setStickyCardLimit((prev) => Math.min(prev + CARD_BATCH_SIZE, filteredStickyNotes.length));
-                          })
-                        }
-                        className="px-4 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 rounded-xl shadow-2xs cursor-pointer"
-                      >
-                        نمایش استیکی‌نوت‌های بیشتر ({filteredStickyNotes.length - stickyCardLimit} مورد باقی‌مانده)
-                      </button>
-                    </div>
-                  )}
+                            return (
+                              <StickyNoteGridCard
+                                key={key}
+                                entry={entry}
+                                rawContent={rawContent}
+                                displayTitle={displayTitle}
+                                onOpenViewer={handleOpenStickyViewer}
+                                onOpenFileAtPage={onOpenFileAtPage}
+                                onCopyText={handleCopyText}
+                                onOpenEdit={handleOpenEditStickyNote}
+                                onRequestDelete={setDeletingStickyNote}
+                                onOpenLightbox={setLightboxState}
+                              />
+                            );
+                          })}
+                        </div>
+                        {effectiveStickyLimit < filteredStickyNotes.length && (
+                          <div ref={stickyLoadMoreRef} className="pt-5 flex justify-center">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                startTransition(() => {
+                                  setStickyCardLimit((prev) =>
+                                    Math.min(prev + CARD_BATCH_SIZE, filteredStickyNotes.length)
+                                  );
+                                })
+                              }
+                              className="px-4 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 rounded-xl shadow-2xs cursor-pointer"
+                            >
+                              نمایش استیکی‌نوت‌های بیشتر ({filteredStickyNotes.length - effectiveStickyLimit} مورد باقی‌مانده)
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </>
               )}
             </div>
@@ -4375,7 +4483,7 @@ const NotesOverviewComponent: React.FC<NotesOverviewProps> = ({
 
       {/* 4. Copied Toast Notification with Jelly Physics */}
       {copiedToast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-neutral-900 dark:bg-neutral-800 dark:border dark:border-neutral-700 text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 text-xs font-bold animate-ios-jelly">
+        <div className="fixed bottom-6 inset-x-0 mx-auto w-fit z-50 bg-neutral-900 dark:bg-neutral-800 dark:border dark:border-neutral-700 text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 text-xs font-bold animate-ios-jelly">
           <Check className="w-4 h-4 text-emerald-400" />
           <span>{copiedToast}</span>
         </div>

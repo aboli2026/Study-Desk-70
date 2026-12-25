@@ -34,153 +34,216 @@ html.dark {
    ========================================================================== */
 :root,
 html[data-accent="black"] {
-  --accent: #171717;
-  --accent-hover: #262626;
+  --accent: #18181b;
+  --accent-hover: #27272c;
+  --accent-gradient: linear-gradient(180deg, #27272b 0%, #141417 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #323238 0%, #1d1d22 100%);
   --accent-fg: #ffffff;
-  --accent-soft: #f5f5f5;
-  --accent-soft-fg: #171717;
-  --accent-ring: rgba(23, 23, 23, 0.28);
-  --accent-shadow: rgba(0, 0, 0, 0.24);
-  --accent-shadow-hover: rgba(0, 0, 0, 0.32);
+  --accent-soft: #f2f3f5;
+  --accent-soft-fg: #18181b;
+  --accent-border: rgba(24, 24, 27, 0.12);
+  --accent-ring: rgba(24, 24, 27, 0.28);
+  --accent-shadow: rgba(0, 0, 0, 0.22);
+  --accent-shadow-hover: rgba(0, 0, 0, 0.30);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 html.dark,
 html.dark[data-accent="black"] {
-  --accent: #ffffff;
-  --accent-hover: #e5e5e5;
+  --accent: #f4f4f6;
+  --accent-hover: #ffffff;
+  --accent-gradient: linear-gradient(180deg, #ffffff 0%, #e7e7ec 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #ffffff 0%, #f1f1f5 100%);
   --accent-fg: #0a0a0d;
-  --accent-soft: rgba(255, 255, 255, 0.12);
-  --accent-soft-fg: #f5f5f5;
+  --accent-soft: rgba(255, 255, 255, 0.10);
+  --accent-soft-fg: #f4f4f6;
+  --accent-border: rgba(255, 255, 255, 0.14);
   --accent-ring: rgba(255, 255, 255, 0.32);
   --accent-shadow: rgba(0, 0, 0, 0.45);
   --accent-shadow-hover: rgba(0, 0, 0, 0.58);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 html[data-accent="blue"] {
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
+  --accent: #225ce0;
+  --accent-hover: #1b4ec4;
+  --accent-gradient: linear-gradient(180deg, #3574f5 0%, #1d52cc 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #2b68eb 0%, #1746b3 100%);
   --accent-fg: #ffffff;
-  --accent-soft: #eff6ff;
-  --accent-soft-fg: #1d4ed8;
-  --accent-ring: rgba(37, 99, 235, 0.34);
-  --accent-shadow: rgba(37, 99, 235, 0.30);
-  --accent-shadow-hover: rgba(37, 99, 235, 0.40);
+  --accent-soft: #eef4ff;
+  --accent-soft-fg: #1b4bb8;
+  --accent-border: rgba(34, 92, 224, 0.22);
+  --accent-ring: rgba(37, 99, 235, 0.36);
+  --accent-shadow: rgba(29, 82, 204, 0.32);
+  --accent-shadow-hover: rgba(29, 82, 204, 0.44);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 html.dark[data-accent="blue"] {
-  --accent: #2563eb;
-  --accent-hover: #3b82f6;
+  --accent: #2e6cf0;
+  --accent-hover: #3d7aff;
+  --accent-gradient: linear-gradient(180deg, #4b86ff 0%, #245cd6 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #5e94ff 0%, #2e6cf0 100%);
   --accent-fg: #ffffff;
-  --accent-soft: rgba(59, 130, 246, 0.18);
+  --accent-soft: rgba(59, 130, 246, 0.16);
   --accent-soft-fg: #93c5fd;
-  --accent-ring: rgba(96, 165, 250, 0.42);
-  --accent-shadow: rgba(37, 99, 235, 0.38);
-  --accent-shadow-hover: rgba(59, 130, 246, 0.48);
+  --accent-border: rgba(96, 165, 250, 0.28);
+  --accent-ring: rgba(96, 165, 250, 0.46);
+  --accent-shadow: rgba(37, 99, 235, 0.40);
+  --accent-shadow-hover: rgba(59, 130, 246, 0.52);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 html[data-accent="green"] {
-  --accent: #16a34a;
-  --accent-hover: #15803d;
+  --accent: #0d9468;
+  --accent-hover: #0a7d58;
+  --accent-gradient: linear-gradient(180deg, #16ab7b 0%, #0a7d58 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #119a6d 0%, #086b4a 100%);
   --accent-fg: #ffffff;
-  --accent-soft: #f0fdf4;
-  --accent-soft-fg: #15803d;
-  --accent-ring: rgba(22, 163, 74, 0.34);
-  --accent-shadow: rgba(22, 163, 74, 0.28);
-  --accent-shadow-hover: rgba(22, 163, 74, 0.38);
+  --accent-soft: #eafaf4;
+  --accent-soft-fg: #097250;
+  --accent-border: rgba(13, 148, 104, 0.22);
+  --accent-ring: rgba(13, 148, 104, 0.36);
+  --accent-shadow: rgba(10, 125, 88, 0.30);
+  --accent-shadow-hover: rgba(10, 125, 88, 0.42);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 html.dark[data-accent="green"] {
-  --accent: #16a34a;
-  --accent-hover: #22c55e;
+  --accent: #10a372;
+  --accent-hover: #14b882;
+  --accent-gradient: linear-gradient(180deg, #21c48d 0%, #0c8a60 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #32d19c 0%, #109e6f 100%);
   --accent-fg: #ffffff;
-  --accent-soft: rgba(34, 197, 94, 0.18);
-  --accent-soft-fg: #86efac;
-  --accent-ring: rgba(74, 222, 128, 0.42);
-  --accent-shadow: rgba(22, 163, 74, 0.35);
-  --accent-shadow-hover: rgba(34, 197, 94, 0.44);
+  --accent-soft: rgba(16, 185, 129, 0.16);
+  --accent-soft-fg: #6ee7b7;
+  --accent-border: rgba(52, 211, 153, 0.26);
+  --accent-ring: rgba(52, 211, 153, 0.44);
+  --accent-shadow: rgba(16, 163, 114, 0.36);
+  --accent-shadow-hover: rgba(16, 185, 129, 0.48);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 html[data-accent="purple"] {
-  --accent: #7c3aed;
-  --accent-hover: #6d28d9;
+  --accent: #6d39e6;
+  --accent-hover: #5c2bcc;
+  --accent-gradient: linear-gradient(180deg, #8655f5 0%, #5c2bcc 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #7946eb 0%, #4e22b5 100%);
   --accent-fg: #ffffff;
-  --accent-soft: #f5f3ff;
-  --accent-soft-fg: #6d28d9;
-  --accent-ring: rgba(124, 58, 237, 0.34);
-  --accent-shadow: rgba(124, 58, 237, 0.30);
-  --accent-shadow-hover: rgba(124, 58, 237, 0.40);
+  --accent-soft: #f3efff;
+  --accent-soft-fg: #5828c4;
+  --accent-border: rgba(109, 57, 230, 0.22);
+  --accent-ring: rgba(109, 57, 230, 0.36);
+  --accent-shadow: rgba(92, 43, 204, 0.32);
+  --accent-shadow-hover: rgba(92, 43, 204, 0.44);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 html.dark[data-accent="purple"] {
-  --accent: #7c3aed;
+  --accent: #7a49ec;
   --accent-hover: #8b5cf6;
+  --accent-gradient: linear-gradient(180deg, #986fff 0%, #6634d9 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #a682ff 0%, #7340e8 100%);
   --accent-fg: #ffffff;
-  --accent-soft: rgba(139, 92, 246, 0.20);
+  --accent-soft: rgba(139, 92, 246, 0.18);
   --accent-soft-fg: #c4b5fd;
-  --accent-ring: rgba(167, 139, 250, 0.44);
-  --accent-shadow: rgba(124, 58, 237, 0.38);
-  --accent-shadow-hover: rgba(139, 92, 246, 0.48);
+  --accent-border: rgba(167, 139, 250, 0.28);
+  --accent-ring: rgba(167, 139, 250, 0.46);
+  --accent-shadow: rgba(122, 73, 236, 0.40);
+  --accent-shadow-hover: rgba(139, 92, 246, 0.52);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 html[data-accent="red"] {
-  --accent: #dc2626;
-  --accent-hover: #b91c1c;
+  --accent: #d12846;
+  --accent-hover: #b61f3b;
+  --accent-gradient: linear-gradient(180deg, #e53e5c 0%, #b81f3b 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #d83150 0%, #9f1932 100%);
   --accent-fg: #ffffff;
-  --accent-soft: #fef2f2;
-  --accent-soft-fg: #b91c1c;
-  --accent-ring: rgba(220, 38, 38, 0.34);
-  --accent-shadow: rgba(220, 38, 38, 0.30);
-  --accent-shadow-hover: rgba(220, 38, 38, 0.40);
+  --accent-soft: #fff0f3;
+  --accent-soft-fg: #b01c38;
+  --accent-border: rgba(209, 40, 70, 0.22);
+  --accent-ring: rgba(209, 40, 70, 0.36);
+  --accent-shadow: rgba(184, 31, 59, 0.30);
+  --accent-shadow-hover: rgba(184, 31, 59, 0.42);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 html.dark[data-accent="red"] {
-  --accent: #dc2626;
-  --accent-hover: #ef4444;
+  --accent: #db274b;
+  --accent-hover: #eb385d;
+  --accent-gradient: linear-gradient(180deg, #f24c6e 0%, #be1a3c 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #ff5e7f 0%, #cf2246 100%);
   --accent-fg: #ffffff;
-  --accent-soft: rgba(239, 68, 68, 0.18);
-  --accent-soft-fg: #fca5a5;
-  --accent-ring: rgba(248, 113, 113, 0.42);
-  --accent-shadow: rgba(220, 38, 38, 0.36);
-  --accent-shadow-hover: rgba(239, 68, 68, 0.46);
+  --accent-soft: rgba(244, 63, 94, 0.16);
+  --accent-soft-fg: #fda4af;
+  --accent-border: rgba(251, 113, 133, 0.26);
+  --accent-ring: rgba(251, 113, 133, 0.44);
+  --accent-shadow: rgba(219, 39, 75, 0.38);
+  --accent-shadow-hover: rgba(244, 63, 94, 0.50);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 html[data-accent="orange"] {
-  --accent: #ea580c;
-  --accent-hover: #c2410c;
+  --accent: #de5b18;
+  --accent-hover: #c24b10;
+  --accent-gradient: linear-gradient(180deg, #f1722e 0%, #c84c0e 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #e56320 0%, #b0400a 100%);
   --accent-fg: #ffffff;
-  --accent-soft: #fff7ed;
-  --accent-soft-fg: #c2410c;
-  --accent-ring: rgba(234, 88, 12, 0.34);
-  --accent-shadow: rgba(234, 88, 12, 0.30);
-  --accent-shadow-hover: rgba(234, 88, 12, 0.40);
+  --accent-soft: #fff4ec;
+  --accent-soft-fg: #b8440b;
+  --accent-border: rgba(222, 91, 24, 0.22);
+  --accent-ring: rgba(222, 91, 24, 0.36);
+  --accent-shadow: rgba(200, 76, 14, 0.32);
+  --accent-shadow-hover: rgba(200, 76, 14, 0.44);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 html.dark[data-accent="orange"] {
-  --accent: #ea580c;
-  --accent-hover: #f97316;
+  --accent: #e6611b;
+  --accent-hover: #f5722b;
+  --accent-gradient: linear-gradient(180deg, #ff853d 0%, #cc4d0e 100%);
+  --accent-gradient-hover: linear-gradient(180deg, #ff9654 0%, #de5b18 100%);
   --accent-fg: #ffffff;
-  --accent-soft: rgba(249, 115, 22, 0.18);
+  --accent-soft: rgba(249, 115, 22, 0.17);
   --accent-soft-fg: #fdba74;
-  --accent-ring: rgba(251, 146, 60, 0.42);
-  --accent-shadow: rgba(234, 88, 12, 0.36);
-  --accent-shadow-hover: rgba(249, 115, 22, 0.46);
+  --accent-border: rgba(251, 146, 60, 0.28);
+  --accent-ring: rgba(251, 146, 60, 0.46);
+  --accent-shadow: rgba(230, 97, 27, 0.38);
+  --accent-shadow-hover: rgba(249, 115, 22, 0.50);
+  --accent-inset: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
-/* Primary/active monochrome surfaces adopt the selected accent color */
+/* Soft tinted accent utility (for subtle icon tiles, badges, secondary highlights) */
+.app-accent-soft {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-fg);
+  border-color: var(--accent-border);
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+/* Brand / accent badge surface */
 html[data-accent]:not([data-accent="black"]) .app-accent-bg {
   background-color: var(--accent) !important;
+  background-image: var(--accent-gradient) !important;
   color: var(--accent-fg) !important;
   border-color: transparent !important;
+  box-shadow: var(--accent-inset), 0 6px 16px -4px var(--accent-shadow), 0 2px 6px -2px var(--accent-shadow) !important;
 }
 
+/* Primary/active monochrome surfaces adopt the selected accent color with subtle depth */
 html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white {
   background-color: var(--accent) !important;
+  background-image: var(--accent-gradient) !important;
   color: var(--accent-fg) !important;
+  box-shadow: var(--accent-inset), 0 4px 12px -3px var(--accent-shadow);
 }
 
 html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white:hover:not(:disabled) {
   background-color: var(--accent-hover) !important;
+  background-image: var(--accent-gradient-hover) !important;
   color: var(--accent-fg) !important;
 }
 
 html[data-accent]:not([data-accent="black"]) .ring-neutral-900.dark\:ring-white,
 html[data-accent]:not([data-accent="black"]) .ring-neutral-900.dark\:ring-white\/80 {
   --tw-ring-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent), 0 8px 20px -6px var(--accent-shadow);
 }
 
 html[data-accent]:not([data-accent="black"]) .accent-neutral-900.dark\:accent-white {
@@ -188,11 +251,25 @@ html[data-accent]:not([data-accent="black"]) .accent-neutral-900.dark\:accent-wh
 }
 
 html[data-accent]:not([data-accent="black"]) .ios-spring-btn.bg-neutral-900.dark\:bg-white {
-  box-shadow: 0 4px 14px -1px var(--accent-shadow), 0 2px 5px -1px var(--accent-shadow) !important;
+  box-shadow: var(--accent-inset), 0 6px 18px -4px var(--accent-shadow), 0 2px 6px -2px var(--accent-shadow) !important;
 }
 
 html[data-accent]:not([data-accent="black"]) .ios-spring-btn.bg-neutral-900.dark\:bg-white:hover:not(:disabled) {
-  box-shadow: 0 8px 22px -2px var(--accent-shadow-hover), 0 3px 8px -1px var(--accent-shadow) !important;
+  box-shadow: var(--accent-inset), 0 10px 26px -4px var(--accent-shadow-hover), 0 3px 10px -2px var(--accent-shadow) !important;
+}
+
+html[data-accent]:not([data-accent="black"]) .ios-spring-card.bg-neutral-900.dark\:bg-white {
+  box-shadow: var(--accent-inset), 0 10px 24px -6px var(--accent-shadow), 0 3px 8px -2px var(--accent-shadow) !important;
+}
+
+html[data-accent]:not([data-accent="black"]) .ios-spring-card.bg-neutral-900.dark\:bg-white:hover:not(:disabled) {
+  box-shadow: var(--accent-inset), 0 14px 30px -6px var(--accent-shadow-hover), 0 4px 12px -2px var(--accent-shadow) !important;
+}
+
+/* Harmonized text selection tint */
+html[data-accent]:not([data-accent="black"]) ::selection {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-fg);
 }
 
 /* Ensure crisp white contrast on nested icons, subtitles & badges inside active accent buttons (dark & light) */
@@ -205,17 +282,18 @@ html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white .tex
 html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white .text-neutral-200,
 html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white .dark\:text-neutral-600,
 html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white .dark\:text-neutral-700 {
-  color: rgba(255, 255, 255, 0.86) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
 }
 
 html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white .bg-neutral-800.dark\:bg-neutral-900\/10,
 html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white .bg-white\/15.dark\:bg-neutral-900\/12 {
-  background-color: rgba(255, 255, 255, 0.20) !important;
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   color: #ffffff !important;
 }
 
 html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white .hover\:bg-neutral-800.dark\:hover\:bg-neutral-200:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.22) !important;
+  background-color: rgba(255, 255, 255, 0.24) !important;
 }
 
 html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white .text-rose-300.dark\:text-rose-600 {
@@ -223,11 +301,11 @@ html[data-accent]:not([data-accent="black"]) .bg-neutral-900.dark\:bg-white .tex
 }
 
 html[data-accent]:not([data-accent="black"]) .capsule-preview-screen {
-  background-color: rgba(255, 255, 255, 0.18) !important;
+  background-color: rgba(255, 255, 255, 0.20) !important;
 }
 
 html[data-accent]:not([data-accent="black"]) .capsule-preview-line {
-  background-color: rgba(255, 255, 255, 0.42) !important;
+  background-color: rgba(255, 255, 255, 0.45) !important;
 }
 
 html[data-accent]:not([data-accent="black"]) .capsule-preview-pill {
@@ -242,8 +320,15 @@ html[data-accent]:not([data-accent="black"]) .focus-visible\:ring-neutral-900\/2
 }
 
 /* Eco mode accent override safety (keeps crisp outline when eco mode strips shadows) */
-html.eco-mode[data-accent]:not([data-accent="black"]) .ios-spring-btn.bg-neutral-900.dark\:bg-white {
+html.eco-mode[data-accent]:not([data-accent="black"]) .ios-spring-btn.bg-neutral-900.dark\:bg-white,
+html.eco-mode[data-accent]:not([data-accent="black"]) .ios-spring-card.bg-neutral-900.dark\:bg-white,
+html.eco-mode[data-accent]:not([data-accent="black"]) .app-accent-bg {
+  background-image: none !important;
   box-shadow: 0 0 0 1px var(--accent-ring), 0 2px 0 0 rgba(0, 0, 0, 0.12) !important;
+}
+html.eco-mode[data-accent]:not([data-accent="black"]) .ring-neutral-900.dark\:ring-white,
+html.eco-mode[data-accent]:not([data-accent="black"]) .ring-neutral-900.dark\:ring-white\/80 {
+  box-shadow: 0 0 0 2px var(--accent) !important;
 }
 
 
@@ -290,9 +375,8 @@ a,
 /* 1. Tactile iOS Spring Button (دکمه‌های تعاملی فنری با سایه مشخص، تفکیک کامل و فیزیک جهشی اپل) */
 .ios-spring-btn {
   -webkit-tap-highlight-color: transparent;
-  backface-visibility: hidden;
   box-shadow: 0 2px 7px -1px rgba(0, 0, 0, 0.08), 0 1px 3px 0 rgba(0, 0, 0, 0.04);
-  transition: transform 0.20s cubic-bezier(0.34, 1.56, 0.64, 1),
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
               box-shadow 0.18s ease,
               background-color 0.12s ease,
               color 0.12s ease,
@@ -300,12 +384,12 @@ a,
 }
 
 .ios-spring-btn:hover:not(:disabled) {
-  transform: scale(1.04) translateZ(0);
+  transform: scale(1.03);
   box-shadow: 0 6px 18px -2px rgba(0, 0, 0, 0.13), 0 2px 6px -1px rgba(0, 0, 0, 0.06);
 }
 
 .ios-spring-btn:active:not(:disabled) {
-  transform: scale(0.93) translateZ(0);
+  transform: scale(0.95);
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08);
   transition: transform 0.06s ease;
 }
@@ -339,20 +423,19 @@ a,
 /* 2. Tool Capsule Item (دکمه‌های کپسول ابزار با جهش لمسی اپل بدون افت فریم) */
 .ios-spring-tool {
   -webkit-tap-highlight-color: transparent;
-  backface-visibility: hidden;
-  transition: transform 0.20s cubic-bezier(0.34, 1.56, 0.64, 1),
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
               box-shadow 0.18s ease,
               background-color 0.12s ease,
               color 0.12s ease;
 }
 
 .ios-spring-tool:hover:not(:disabled) {
-  transform: scale(1.06) translateZ(0);
+  transform: scale(1.04);
   box-shadow: 0 4px 14px -1px rgba(0, 0, 0, 0.13), 0 1px 4px -1px rgba(0, 0, 0, 0.07);
 }
 
 .ios-spring-tool:active:not(:disabled) {
-  transform: scale(0.90) translateZ(0);
+  transform: scale(0.93);
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08);
   transition: transform 0.06s ease;
 }
@@ -405,37 +488,40 @@ a,
   box-shadow: 0 20px 42px -4px rgba(0, 0, 0, 0.18), 0 8px 18px -2px rgba(0, 0, 0, 0.12) !important;
 }
 
-/* 4. Origin Extend & Collapse System (اکستند شدن پنجره و پاپ‌اور با جهش فنری مستقیم از خود دکمه) */
+/* 4. Origin Extend & Collapse System (اکستند شدن پنجره و پاپ‌اور با جهش فنری مستقیم از خود دکمه — کاملاً شارپ بدون تغییرمکان نیم‌پیکسلی) */
 .ios-popover-anchor {
   position: absolute;
   bottom: calc(100% + 12px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: -220px;
+  right: -220px;
+  display: flex;
+  justify-content: center;
+  transform: none;
   z-index: 50;
   pointer-events: none;
 }
 
 .ios-popover-bubble {
   transform-origin: bottom center;
-  backface-visibility: hidden;
+  flex-shrink: 0;
   max-width: calc(100vw - 24px) !important;
-  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
-              opacity 0.22s ease,
-              visibility 0.32s ease;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+              opacity 0.20s ease,
+              visibility 0.28s ease;
 }
 
 .ios-popover-bubble-open {
   opacity: 1 !important;
   visibility: visible !important;
-  transform: translateY(0) scale(1) translateZ(0) !important;
-  will-change: transform, opacity;
+  transform: none !important;
+  will-change: auto;
   pointer-events: auto !important;
 }
 
 .ios-popover-bubble-closed {
   opacity: 0 !important;
   visibility: hidden !important;
-  transform: translateY(20px) scale(0.16) translateZ(0) !important;
+  transform: translateY(20px) scale(0.16) !important;
   pointer-events: none !important;
   transition: transform 0.20s cubic-bezier(0.4, 0, 0.2, 1),
               opacity 0.16s ease,
@@ -457,6 +543,7 @@ a,
 .capsule-right .ios-popover-anchor {
   left: auto;
   right: 0;
+  display: block;
   transform: none;
 }
 .capsule-right .ios-popover-bubble {
@@ -468,6 +555,8 @@ a,
 
 .capsule-left .ios-popover-anchor {
   left: 0;
+  right: auto;
+  display: block;
   transform: none;
 }
 .capsule-left .ios-popover-bubble {
@@ -480,11 +569,14 @@ a,
 /* Vertical Right Capsule (Anchor popovers to the left of the button) */
 .capsule-vertical-right .ios-popover-anchor {
   position: absolute;
-  top: 50%;
-  bottom: auto;
+  top: -320px;
+  bottom: -320px;
   right: calc(100% + 12px);
   left: auto;
-  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  transform: none;
   z-index: 50;
   pointer-events: none;
 }
@@ -500,11 +592,14 @@ a,
 /* Vertical Left Capsule (Anchor popovers to the right of the button) */
 .capsule-vertical-left .ios-popover-anchor {
   position: absolute;
-  top: 50%;
-  bottom: auto;
+  top: -320px;
+  bottom: -320px;
   left: calc(100% + 12px);
   right: auto;
-  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  transform: none;
   z-index: 50;
   pointer-events: none;
 }
@@ -520,16 +615,15 @@ a,
 /* Downward Dropdown Popover (برای منوهای کشویی زیر دکمه‌ها با انیمیشن جهش ژله‌ای اپل) */
 .ios-popover-dropdown {
   transform-origin: top right;
-  backface-visibility: hidden;
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-              opacity 0.22s ease,
-              visibility 0.3s ease;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+              opacity 0.20s ease,
+              visibility 0.28s ease;
 }
 .ios-popover-dropdown-open {
   opacity: 1 !important;
   visibility: visible !important;
-  transform: translateY(0) scale(1) !important;
-  will-change: transform, opacity;
+  transform: none !important;
+  will-change: auto;
   pointer-events: auto !important;
 }
 .ios-popover-dropdown-closed {
@@ -542,16 +636,15 @@ a,
 /* Legacy & Custom Origin Extend Classes */
 .ios-origin-extend {
   transform-origin: bottom center;
-  backface-visibility: hidden;
-  transition: transform 0.3s cubic-bezier(0.34, 1.42, 0.64, 1),
-              opacity 0.22s ease,
-              visibility 0.3s ease;
+  transition: transform 0.28s cubic-bezier(0.34, 1.42, 0.64, 1),
+              opacity 0.20s ease,
+              visibility 0.28s ease;
 }
 
 .ios-popover-open {
   opacity: 1 !important;
   visibility: visible !important;
-  transform: translateY(0) scale(1) !important;
+  transform: none !important;
   pointer-events: auto !important;
 }
 
@@ -673,51 +766,48 @@ a,
 @keyframes analytics-rise-in {
   0% {
     opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(0.985);
+    transform: translateY(20px) scale(0.985);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
   }
 }
 
 @keyframes analytics-bar-rise {
   0% {
     opacity: 0;
-    transform: scaleY(0.05) translateZ(0);
+    transform: scaleY(0.05);
   }
   100% {
     opacity: 1;
-    transform: scaleY(1) translateZ(0);
+    transform: none;
   }
 }
 
 @keyframes analytics-fill-x {
   0% {
     opacity: 0.35;
-    transform: scaleX(0) translateZ(0);
+    transform: scaleX(0);
   }
   100% {
     opacity: 1;
-    transform: scaleX(1) translateZ(0);
+    transform: none;
   }
 }
 
 .analytics-rise-in {
   animation: analytics-rise-in 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
 }
 
 .analytics-bar-rise {
   transform-origin: bottom center;
   animation: analytics-bar-rise 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
 }
 
 .analytics-fill-x {
   transform-origin: right center;
   animation: analytics-fill-x 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
 }
 
 /* Lightweight Tab & Section Rise Transition (انیمیشن سبک و بهینه جابجایی بین ۵ بخش اصلی) */
@@ -911,7 +1001,6 @@ input[type="range"]::-webkit-slider-thumb {
   cursor: grab;
   border: 1px solid rgba(0, 0, 0, 0.1);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
-  transform: translateZ(0);
 }
 
 input[type="range"]:active::-webkit-slider-thumb {

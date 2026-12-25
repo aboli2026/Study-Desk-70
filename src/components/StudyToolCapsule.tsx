@@ -11,6 +11,7 @@ import {
   MousePointer2,
   MousePointerClick,
   Pencil,
+  Pipette,
   RotateCcw,
   Ruler,
   SquareDashedMousePointer,
@@ -300,7 +301,7 @@ export const StudyToolCapsule: React.FC<StudyToolCapsuleProps> = ({
       ref={toolbarRef}
       role="toolbar"
       aria-label="کپسول ابزار مطالعه"
-      className={`absolute z-40 flex items-center select-none animate-ios-jelly overflow-visible transition-[top,bottom,left,right,transform] duration-200 transform-gpu max-w-[calc(100vw-16px)] sm:max-w-fit bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-[0_14px_34px_-4px_rgba(0,0,0,0.16),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_34px_-4px_rgba(0,0,0,0.68)] ${
+      className={`absolute z-40 flex items-center select-none animate-ios-jelly overflow-visible transition-[top,bottom,left,right] duration-200 max-w-[calc(100vw-16px)] sm:max-w-fit bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-[0_14px_34px_-4px_rgba(0,0,0,0.16),0_4px_12px_-2px_rgba(0,0,0,0.08)] dark:shadow-[0_14px_34px_-4px_rgba(0,0,0,0.68)] ${
         isVerticalCapsule
           ? 'px-1.5 sm:px-2 py-2 sm:py-2.5 rounded-[26px] sm:rounded-[30px] gap-1 sm:gap-1.5'
           : 'px-1.5 sm:px-2 py-1.5 rounded-full gap-1 sm:gap-1'
@@ -517,107 +518,295 @@ export const StudyToolCapsule: React.FC<StudyToolCapsuleProps> = ({
         </button>
 
         <div className="ios-popover-anchor">
-          <div
-            className={`${popoverPanelClasses} ${
-              isPenSettingsOpen
-                ? 'ios-popover-bubble-open'
-                : 'ios-popover-bubble-closed pointer-events-none invisible opacity-0'
-            }`}
-          >
-            {renderPopoverHeader(
-              <Pencil className="w-3.5 h-3.5" />,
-              'تنظیمات مداد',
-              () => setIsPenSettingsOpen(false),
-            )}
+          {(() => {
+            const PEN_COLORS = [
+              { hex: '#ef4444', label: 'قرمز' },
+              { hex: '#2563eb', label: 'آبی' },
+              { hex: '#16a34a', label: 'سبز' },
+              { hex: '#171717', label: 'مشکی' },
+              { hex: '#ffffff', label: 'سفید' },
+              { hex: '#d97706', label: 'نارنجی' },
+              { hex: '#9333ea', label: 'بنفش' },
+            ];
+            const PEN_WIDTH_PRESETS = [
+              { size: 1, label: 'نازک' },
+              { size: 2, label: 'معمولی' },
+              { size: 4, label: 'متوسط' },
+              { size: 8, label: 'ضخیم' },
+            ];
+            const normalizedPen = penColor.toLowerCase();
+            const matchedPreset = PEN_COLORS.find((c) => c.hex.toLowerCase() === normalizedPen);
+            const isCustomColor = !matchedPreset;
 
-            <div className="mb-3.5">
-              <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 block mb-2">
-                انتخاب رنگ:
-              </span>
-              <div className="flex items-center justify-between gap-1.5">
-                {[
-                  { hex: '#ef4444', label: 'قرمز' },
-                  { hex: '#2563eb', label: 'آبی' },
-                  { hex: '#16a34a', label: 'سبز' },
-                  { hex: '#171717', label: 'مشکی (تطبیقی با حالت تاریک)' },
-                  { hex: '#ffffff', label: 'سفید' },
-                  { hex: '#d97706', label: 'نارنجی' },
-                  { hex: '#9333ea', label: 'بنفش' },
-                ].map((c) => (
+            const parseHexLuminance = (hex: string): number => {
+              const clean = hex.replace('#', '').trim();
+              if (!/^[0-9a-fA-F]{6}$/.test(clean)) return 0.3;
+              const r = parseInt(clean.slice(0, 2), 16) / 255;
+              const g = parseInt(clean.slice(2, 4), 16) / 255;
+              const b = parseInt(clean.slice(4, 6), 16) / 255;
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const isLightColor = (hex: string) => parseHexLuminance(hex) > 0.72;
+            const isPenLight = isLightColor(penColor);
+            const isPenDark = parseHexLuminance(penColor) < 0.08;
+            const sliderPercent = ((Math.min(12, Math.max(1, penWidth)) - 1) / 11) * 100;
+
+            return (
+              <div
+                className={`${popoverPanelClasses} !w-[296px] sm:!w-[324px] ${
+                  isPenSettingsOpen
+                    ? 'ios-popover-bubble-open'
+                    : 'ios-popover-bubble-closed pointer-events-none invisible opacity-0'
+                }`}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-neutral-100 dark:border-neutral-800/90">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+                        isPenLight
+                          ? 'bg-neutral-900 border-neutral-800 text-white'
+                          : isPenDark
+                            ? 'bg-neutral-900 dark:bg-white border-neutral-800 dark:border-neutral-200 text-white dark:text-neutral-900'
+                            : 'border-black/10 dark:border-white/15 text-white shadow-xs'
+                      }`}
+                      style={
+                        !isPenLight && !isPenDark
+                          ? { backgroundColor: penColor }
+                          : undefined
+                      }
+                    >
+                      <Pencil className="w-4 h-4 stroke-[2.1]" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="block text-[13px] font-bold text-neutral-900 dark:text-neutral-100 leading-tight truncate">
+                        تنظیمات مداد
+                      </span>
+                      <span className="block text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums mt-0.5 truncate">
+                        {matchedPreset ? matchedPreset.label : 'رنگ دلخواه'} · {penWidth} px
+                      </span>
+                    </div>
+                  </div>
                   <button
-                    key={c.hex}
                     type="button"
-                    onClick={() => setPenColor(c.hex)}
-                    style={{ backgroundColor: c.hex }}
-                    className={`w-6 h-6 rounded-full cursor-pointer shadow-xs relative flex items-center justify-center transition-transform hover:scale-110 active:scale-95 ${
-                      c.hex.toLowerCase() === '#ffffff'
-                        ? 'ring-1 ring-neutral-300 dark:ring-neutral-600'
-                        : c.hex.toLowerCase() === '#171717'
-                          ? 'dark:ring-1 dark:ring-neutral-600'
-                          : ''
-                    } ${
-                      penColor.toLowerCase() === c.hex.toLowerCase()
-                        ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white dark:ring-offset-neutral-900 scale-110'
-                        : ''
-                    }`}
-                    title={c.label}
-                  />
-                ))}
+                    onClick={() => setIsPenSettingsOpen(false)}
+                    className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-rose-50 text-neutral-500 hover:text-rose-600 dark:bg-neutral-800 dark:hover:bg-rose-950/60 dark:text-neutral-400 dark:hover:text-rose-400 flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150"
+                    title="بستن تنظیمات"
+                    aria-label="بستن تنظیمات مداد"
+                  >
+                    <X className="w-3.5 h-3.5 stroke-[2.25]" />
+                  </button>
+                </div>
 
-                <label
-                  className="w-6 h-6 rounded-full shadow-xs flex items-center justify-center cursor-pointer relative overflow-hidden shrink-0 transition-transform hover:scale-110 active:scale-95"
-                  title="رنگ دلخواه"
-                >
-                  <div
-                    className="w-full h-full"
-                    style={{
-                      background: 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
-                    }}
-                  />
-                  <input
-                    type="color"
-                    value={penColor}
-                    onChange={(e) => setPenColor(e.target.value)}
-                    className="absolute opacity-0 inset-0 cursor-pointer"
-                  />
-                </label>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-                  ضخامت خط:
-                </span>
-                <span className="text-xs font-mono font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
-                  {penWidth} px
-                </span>
-              </div>
-
-              <input
-                type="range"
-                min="1"
-                max="12"
-                step="1"
-                value={penWidth}
-                onChange={(e) => setPenWidth(Number(e.target.value))}
-                className="w-full accent-neutral-900 dark:accent-white cursor-pointer h-1.5 bg-neutral-200 dark:bg-neutral-700 rounded-lg appearance-none"
-              />
-
-              <div className={`mt-3 p-2 ${wellClass} rounded-2xl flex items-center justify-center h-8`}>
+                {/* Live Curved Ink Stroke Preview Pad */}
                 <div
+                  className={`relative h-14 rounded-2xl border overflow-hidden mb-3.5 flex items-center justify-center transition-colors duration-150 ${
+                    isPenLight
+                      ? 'bg-neutral-900 border-neutral-800'
+                      : 'bg-neutral-50 dark:bg-neutral-800/75 border-neutral-200/80 dark:border-neutral-700/70'
+                  }`}
                   style={{
-                    height: `${penWidth}px`,
-                    backgroundColor: penColor,
-                    borderRadius: `${penWidth / 2}px`,
+                    backgroundImage: isPenLight
+                      ? 'radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px)'
+                      : 'radial-gradient(rgba(120,120,128,0.18) 1px, transparent 1px)',
+                    backgroundSize: '12px 12px',
                   }}
-                  className="w-4/5 transition-all"
-                />
-              </div>
-            </div>
+                >
+                  <svg
+                    viewBox="0 0 260 48"
+                    className="w-full h-full px-3"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M 18 32 C 52 8, 86 40, 126 22 C 162 6, 194 34, 240 16"
+                      stroke={penColor}
+                      strokeWidth={Math.max(1, penWidth)}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
 
-            {renderShortcutSettingRow('pen', true)}
-          </div>
+                {/* Ink Color Palette */}
+                <div className="mb-3.5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                      رنگ جوهر
+                    </span>
+                    <span
+                      dir={matchedPreset ? 'rtl' : 'ltr'}
+                      className={`text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums ${
+                        matchedPreset ? 'font-medium' : 'font-mono uppercase'
+                      }`}
+                    >
+                      {matchedPreset ? matchedPreset.label : penColor.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-8 gap-1.5 items-center justify-items-center p-2 rounded-2xl bg-neutral-100/90 dark:bg-neutral-800/70">
+                    {PEN_COLORS.map((c) => {
+                      const isSelected = normalizedPen === c.hex.toLowerCase();
+                      const lightSwatch = isLightColor(c.hex);
+                      return (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          onClick={() => setPenColor(c.hex)}
+                          aria-label={c.label}
+                          aria-pressed={isSelected}
+                          style={{
+                            backgroundColor: c.hex,
+                            boxShadow: lightSwatch
+                              ? 'inset 0 0 0 1px rgba(0,0,0,0.14)'
+                              : 'inset 0 1px 0 rgba(255,255,255,0.28), 0 1px 2px rgba(0,0,0,0.14)',
+                          }}
+                          className={`w-7 h-7 rounded-full cursor-pointer relative flex items-center justify-center transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-white ${
+                            isSelected
+                              ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white ring-offset-neutral-100 dark:ring-offset-neutral-800 scale-105'
+                              : 'hover:scale-110 active:scale-95'
+                          }`}
+                          title={c.label}
+                        >
+                          {isSelected && (
+                            <Check
+                              className={`w-3.5 h-3.5 stroke-[3] ${
+                                lightSwatch ? 'text-neutral-900' : 'text-white'
+                              }`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+
+                    <label
+                      className={`w-7 h-7 rounded-full cursor-pointer relative flex items-center justify-center transition-transform duration-150 p-[2px] ${
+                        isCustomColor
+                          ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white ring-offset-neutral-100 dark:ring-offset-neutral-800 scale-105'
+                          : 'hover:scale-110 active:scale-95'
+                      }`}
+                      style={{
+                        background:
+                          'conic-gradient(from 180deg, #ef4444, #f59e0b, #10b981, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444)',
+                      }}
+                      title="انتخاب رنگ دلخواه"
+                    >
+                      <span
+                        className={`w-full h-full rounded-full flex items-center justify-center ${
+                          isCustomColor
+                            ? ''
+                            : 'bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200'
+                        }`}
+                        style={isCustomColor ? { backgroundColor: penColor } : undefined}
+                      >
+                        {isCustomColor ? (
+                          <Check
+                            className={`w-3 h-3 stroke-[3] ${
+                              isPenLight ? 'text-neutral-900' : 'text-white'
+                            }`}
+                          />
+                        ) : (
+                          <Pipette className="w-3 h-3 stroke-[2.2]" />
+                        )}
+                      </span>
+                      <input
+                        type="color"
+                        value={penColor}
+                        onChange={(e) => setPenColor(e.target.value)}
+                        aria-label="انتخاب رنگ دلخواه مداد"
+                        className="absolute opacity-0 inset-0 cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Stroke Thickness Controls */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                      ضخامت خط
+                    </span>
+                    <span
+                      dir="ltr"
+                      className="text-xs font-mono font-bold text-neutral-900 dark:text-neutral-100 tabular-nums"
+                    >
+                      {penWidth} px
+                    </span>
+                  </div>
+
+                  {/* Quick Nib Presets */}
+                  <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-neutral-100/90 dark:bg-neutral-800/70 mb-3">
+                    {PEN_WIDTH_PRESETS.map((preset) => {
+                      const isPresetActive = penWidth === preset.size;
+                      const dotSize = Math.min(13, Math.max(3, Math.round(preset.size * 1.4) + 2));
+                      return (
+                        <button
+                          key={preset.size}
+                          type="button"
+                          onClick={() => setPenWidth(preset.size)}
+                          aria-pressed={isPresetActive}
+                          className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl cursor-pointer transition-all duration-150 whitespace-nowrap ${
+                            isPresetActive
+                              ? 'bg-white dark:bg-neutral-900 text-neutral-950 dark:text-white shadow-xs ring-1 ring-black/5 dark:ring-white/10'
+                              : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-white/60 dark:hover:bg-neutral-900/40'
+                          }`}
+                          title={`${preset.label} (${preset.size} px)`}
+                        >
+                          <span
+                            className={`w-5 h-4 flex items-center justify-center rounded-md ${
+                              isPenLight ? 'bg-neutral-900/90' : ''
+                            }`}
+                          >
+                            <span
+                              className="rounded-full transition-colors"
+                              style={{
+                                width: `${dotSize}px`,
+                                height: `${dotSize}px`,
+                                backgroundColor: penColor,
+                              }}
+                            />
+                          </span>
+                          <span className="text-[10px] font-semibold leading-none">
+                            {preset.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Precision Custom-Filled Slider */}
+                  <div className="relative h-5 flex items-center">
+                    <div className="absolute inset-x-0 h-1.5 rounded-full bg-neutral-200 dark:bg-neutral-700 overflow-hidden pointer-events-none">
+                      <div
+                        className="h-full rounded-full transition-[width,background-color] duration-75"
+                        style={{
+                          width: `${sliderPercent}%`,
+                          backgroundColor: isPenLight ? '#737373' : penColor,
+                          marginInlineEnd: 'auto',
+                        }}
+                      />
+                    </div>
+                    <input
+                      type="range"
+                      min="1"
+                      max="12"
+                      step="1"
+                      value={penWidth}
+                      onChange={(e) => setPenWidth(Number(e.target.value))}
+                      aria-label="تنظیم دقیق ضخامت مداد"
+                      className="relative z-10 w-full h-5 bg-transparent cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between mt-1 text-[10px] text-neutral-400 dark:text-neutral-500 tabular-nums">
+                    <span>نازک · ۱ px</span>
+                    <span>ضخیم · ۱۲ px</span>
+                  </div>
+                </div>
+
+                {renderShortcutSettingRow('pen', true)}
+              </div>
+            );
+          })()}
         </div>
       </div>
 
@@ -654,142 +843,332 @@ export const StudyToolCapsule: React.FC<StudyToolCapsuleProps> = ({
         </button>
 
         <div className="ios-popover-anchor">
-          <div
-            className={`${popoverPanelClasses} ${
-              isHighlighterSettingsOpen
-                ? 'ios-popover-bubble-open'
-                : 'ios-popover-bubble-closed pointer-events-none invisible opacity-0'
-            }`}
-          >
-            {renderPopoverHeader(
-              <Highlighter className="w-3.5 h-3.5" />,
-              'تنظیمات هایلایتر',
-              () => setIsHighlighterSettingsOpen(false),
-            )}
+          {(() => {
+            const HIGHLIGHTER_COLORS = [
+              { hex: '#ffea00', label: 'زرد فسفری' },
+              { hex: '#00e676', label: 'سبز فسفری' },
+              { hex: '#00e5ff', label: 'آبی فیروزه‌ای' },
+              { hex: '#ff2d87', label: 'صورتی نئونی' },
+              { hex: '#ff6d00', label: 'نارنجی تابان' },
+              { hex: '#b347ff', label: 'بنفش الکتریک' },
+            ];
+            const HIGHLIGHTER_WIDTH_PRESETS = [
+              { size: 12, label: 'باریک' },
+              { size: 18, label: 'معمولی' },
+              { size: 24, label: 'پهن' },
+              { size: 32, label: 'خیلی پهن' },
+            ];
+            const normalizedHighlighter = highlighterColor.toLowerCase();
+            const matchedPreset = HIGHLIGHTER_COLORS.find(
+              (c) => c.hex.toLowerCase() === normalizedHighlighter
+            );
+            const isCustomColor = !matchedPreset;
 
-            <div className={`mb-3.5 p-2.5 ${subcardClass} rounded-2xl flex items-center justify-between gap-3`}>
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
-                    صاف کردن خودکار
-                  </span>
-                  <span
-                    className={`text-[10px] font-bold ${
-                      autoStraighten
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-neutral-400 dark:text-neutral-500'
-                    }`}
+            const parseLum = (hex: string): number => {
+              const clean = hex.replace('#', '').trim();
+              if (!/^[0-9a-fA-F]{6}$/.test(clean)) return 0.5;
+              const r = parseInt(clean.slice(0, 2), 16) / 255;
+              const g = parseInt(clean.slice(2, 4), 16) / 255;
+              const b = parseInt(clean.slice(4, 6), 16) / 255;
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const isColorLight = (hex: string) => parseLum(hex) > 0.62;
+            const isHighlighterLight = isColorLight(highlighterColor);
+            const sliderPercent = ((Math.min(36, Math.max(8, highlighterWidth)) - 8) / 28) * 100;
+            const previewSwathHeight = Math.min(30, Math.max(8, highlighterWidth));
+
+            return (
+              <div
+                className={`${popoverPanelClasses} !w-[296px] sm:!w-[324px] ${
+                  isHighlighterSettingsOpen
+                    ? 'ios-popover-bubble-open'
+                    : 'ios-popover-bubble-closed pointer-events-none invisible opacity-0'
+                }`}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-neutral-100 dark:border-neutral-800/90">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border border-black/10 dark:border-white/15 shadow-xs transition-colors ${
+                        isHighlighterLight ? 'text-neutral-900' : 'text-white'
+                      }`}
+                      style={{ backgroundColor: highlighterColor }}
+                    >
+                      <Highlighter className="w-4 h-4 stroke-[2.1]" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="block text-[13px] font-bold text-neutral-900 dark:text-neutral-100 leading-tight truncate">
+                        تنظیمات هایلایتر
+                      </span>
+                      <span className="block text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums mt-0.5 truncate">
+                        {matchedPreset ? matchedPreset.label : 'رنگ دلخواه'} · {highlighterWidth} px
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsHighlighterSettingsOpen(false)}
+                    className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-rose-50 text-neutral-500 hover:text-rose-600 dark:bg-neutral-800 dark:hover:bg-rose-950/60 dark:text-neutral-400 dark:hover:text-rose-400 flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150"
+                    title="بستن تنظیمات"
+                    aria-label="بستن تنظیمات هایلایتر"
                   >
-                    {autoStraighten ? 'روشن' : 'خاموش'}
+                    <X className="w-3.5 h-3.5 stroke-[2.25]" />
+                  </button>
+                </div>
+
+                {/* Live Ruled-Paper Highlight Preview */}
+                <div
+                  className="relative h-14 rounded-2xl border border-neutral-200/80 dark:border-neutral-700/70 bg-neutral-50 dark:bg-neutral-800/75 overflow-hidden mb-3.5 flex items-center justify-center px-4"
+                  style={{
+                    backgroundImage:
+                      'repeating-linear-gradient(to bottom, transparent, transparent 13px, rgba(120,120,128,0.12) 13px, rgba(120,120,128,0.12) 14px)',
+                  }}
+                >
+                  {autoStraighten ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-7 rounded-[5px] transition-all duration-150"
+                      style={{
+                        height: `${previewSwathHeight}px`,
+                        backgroundColor: highlighterColor,
+                        opacity: 0.45,
+                      }}
+                    />
+                  ) : (
+                    <svg
+                      viewBox="0 0 260 48"
+                      className="absolute inset-0 w-full h-full px-3 pointer-events-none"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M 22 25 C 66 20, 118 30, 168 23 C 202 19, 224 27, 238 24"
+                        stroke={highlighterColor}
+                        strokeOpacity={0.45}
+                        strokeWidth={previewSwathHeight}
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  )}
+                  <span className="relative z-10 text-[13px] font-bold text-neutral-900 dark:text-neutral-50 select-none">
+                    متن نمونه جزوه برای هایلایت
                   </span>
                 </div>
-                <span className="text-[10px] text-neutral-500 dark:text-neutral-400 leading-tight mt-0.5">
-                  تبدیل لرزش دست به خط صاف روی متن
-                </span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autoStraighten}
-                onClick={() => setAutoStraighten((prev) => !prev)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-200 ${
-                  autoStraighten ? 'bg-[#34C759]' : 'bg-neutral-300 dark:bg-neutral-700'
-                }`}
-                title={autoStraighten ? 'صاف کردن خودکار: روشن' : 'صاف کردن خودکار: خاموش'}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transform transition-transform duration-200 ease-in-out ${
-                    autoStraighten ? '-translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
 
-            <div className="mb-3.5">
-              <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 block mb-2">
-                رنگ هایلایت:
-              </span>
-              <div className="flex items-center justify-between gap-1.5">
-                {[
-                  { hex: '#ffea00', label: 'زرد فسفری درخشان' },
-                  { hex: '#00e676', label: 'سبز فسفری زنده' },
-                  { hex: '#00e5ff', label: 'آبی فیروزه‌ای براق' },
-                  { hex: '#ff2d87', label: 'صورتی نئونی پرانرژی' },
-                  { hex: '#ff6d00', label: 'نارنجی فسفری تابان' },
-                  { hex: '#b347ff', label: 'بنفش الکتریک درخشان' },
-                ].map((c) => (
+                {/* Auto-Straighten Toggle */}
+                <div className="mb-3.5 p-2.5 rounded-2xl bg-neutral-50 dark:bg-neutral-800/65 border border-neutral-200/80 dark:border-neutral-700/70 flex items-center justify-between gap-3">
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                        صاف کردن خودکار
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold ${
+                          autoStraighten
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-neutral-400 dark:text-neutral-500'
+                        }`}
+                      >
+                        {autoStraighten ? 'روشن' : 'خاموش'}
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400 leading-tight mt-0.5">
+                      تبدیل لرزش دست به خط صاف روی متن
+                    </span>
+                  </div>
                   <button
-                    key={c.hex}
                     type="button"
-                    onClick={() => setHighlighterColor(c.hex)}
-                    style={{ backgroundColor: c.hex }}
-                    className={`w-6 h-6 rounded-full cursor-pointer shadow-xs relative flex items-center justify-center transition-transform hover:scale-110 active:scale-95 ${
-                      highlighterColor.toLowerCase() === c.hex.toLowerCase()
-                        ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white dark:ring-offset-neutral-900 scale-110'
-                        : ''
+                    role="switch"
+                    aria-checked={autoStraighten}
+                    onClick={() => setAutoStraighten((prev) => !prev)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-200 ${
+                      autoStraighten ? 'bg-[#34C759]' : 'bg-neutral-300 dark:bg-neutral-700'
                     }`}
-                    title={c.label}
-                  />
-                ))}
+                    title={autoStraighten ? 'صاف کردن خودکار: روشن' : 'صاف کردن خودکار: خاموش'}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transform transition-transform duration-200 ease-in-out ${
+                        autoStraighten ? '-translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
 
-                <label
-                  className="w-6 h-6 rounded-full shadow-xs flex items-center justify-center cursor-pointer relative overflow-hidden shrink-0 transition-transform hover:scale-110 active:scale-95"
-                  title="رنگ دلخواه"
-                >
-                  <div
-                    className="w-full h-full"
-                    style={{
-                      background: 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
-                    }}
-                  />
-                  <input
-                    type="color"
-                    value={highlighterColor}
-                    onChange={(e) => setHighlighterColor(e.target.value)}
-                    className="absolute opacity-0 inset-0 cursor-pointer"
-                  />
-                </label>
+                {/* Highlighter Color Palette */}
+                <div className="mb-3.5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                      رنگ هایلایت
+                    </span>
+                    <span
+                      dir={matchedPreset ? 'rtl' : 'ltr'}
+                      className={`text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums ${
+                        matchedPreset ? 'font-medium' : 'font-mono uppercase'
+                      }`}
+                    >
+                      {matchedPreset ? matchedPreset.label : highlighterColor.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1.5 items-center justify-items-center p-2 rounded-2xl bg-neutral-100/90 dark:bg-neutral-800/70">
+                    {HIGHLIGHTER_COLORS.map((c) => {
+                      const isSelected = normalizedHighlighter === c.hex.toLowerCase();
+                      const lightSwatch = isColorLight(c.hex);
+                      return (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          onClick={() => setHighlighterColor(c.hex)}
+                          aria-label={c.label}
+                          aria-pressed={isSelected}
+                          style={{
+                            backgroundColor: c.hex,
+                            boxShadow:
+                              'inset 0 1px 0 rgba(255,255,255,0.38), 0 1px 2px rgba(0,0,0,0.14)',
+                          }}
+                          className={`w-7 h-7 rounded-full cursor-pointer relative flex items-center justify-center transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-white ${
+                            isSelected
+                              ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white ring-offset-neutral-100 dark:ring-offset-neutral-800 scale-105'
+                              : 'hover:scale-110 active:scale-95'
+                          }`}
+                          title={c.label}
+                        >
+                          {isSelected && (
+                            <Check
+                              className={`w-3.5 h-3.5 stroke-[3] ${
+                                lightSwatch ? 'text-neutral-900' : 'text-white'
+                              }`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+
+                    <label
+                      className={`w-7 h-7 rounded-full cursor-pointer relative flex items-center justify-center transition-transform duration-150 p-[2px] ${
+                        isCustomColor
+                          ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white ring-offset-neutral-100 dark:ring-offset-neutral-800 scale-105'
+                          : 'hover:scale-110 active:scale-95'
+                      }`}
+                      style={{
+                        background:
+                          'conic-gradient(from 180deg, #ffea00, #00e676, #00e5ff, #b347ff, #ff2d87, #ff6d00, #ffea00)',
+                      }}
+                      title="انتخاب رنگ دلخواه"
+                    >
+                      <span
+                        className={`w-full h-full rounded-full flex items-center justify-center ${
+                          isCustomColor
+                            ? ''
+                            : 'bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200'
+                        }`}
+                        style={isCustomColor ? { backgroundColor: highlighterColor } : undefined}
+                      >
+                        {isCustomColor ? (
+                          <Check
+                            className={`w-3 h-3 stroke-[3] ${
+                              isHighlighterLight ? 'text-neutral-900' : 'text-white'
+                            }`}
+                          />
+                        ) : (
+                          <Pipette className="w-3 h-3 stroke-[2.2]" />
+                        )}
+                      </span>
+                      <input
+                        type="color"
+                        value={highlighterColor}
+                        onChange={(e) => setHighlighterColor(e.target.value)}
+                        aria-label="انتخاب رنگ دلخواه هایلایتر"
+                        className="absolute opacity-0 inset-0 cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Highlighter Thickness Controls */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                      ضخامت هایلایت
+                    </span>
+                    <span
+                      dir="ltr"
+                      className="text-xs font-mono font-bold text-neutral-900 dark:text-neutral-100 tabular-nums"
+                    >
+                      {highlighterWidth} px
+                    </span>
+                  </div>
+
+                  {/* Quick Marker Width Presets */}
+                  <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-neutral-100/90 dark:bg-neutral-800/70 mb-3">
+                    {HIGHLIGHTER_WIDTH_PRESETS.map((preset) => {
+                      const isPresetActive = highlighterWidth === preset.size;
+                      const barHeight = Math.min(12, Math.max(4, Math.round(preset.size * 0.36)));
+                      return (
+                        <button
+                          key={preset.size}
+                          type="button"
+                          onClick={() => setHighlighterWidth(preset.size)}
+                          aria-pressed={isPresetActive}
+                          className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl cursor-pointer transition-all duration-150 whitespace-nowrap ${
+                            isPresetActive
+                              ? 'bg-white dark:bg-neutral-900 text-neutral-950 dark:text-white shadow-xs ring-1 ring-black/5 dark:ring-white/10'
+                              : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-white/60 dark:hover:bg-neutral-900/40'
+                          }`}
+                          title={`${preset.label} (${preset.size} px)`}
+                        >
+                          <span className="w-7 h-4 flex items-center justify-center">
+                            <span
+                              className="w-6 rounded-[3px] transition-colors"
+                              style={{
+                                height: `${barHeight}px`,
+                                backgroundColor: highlighterColor,
+                                opacity: 0.65,
+                              }}
+                            />
+                          </span>
+                          <span className="text-[10px] font-semibold leading-none">
+                            {preset.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Precision Custom-Filled Slider */}
+                  <div className="relative h-5 flex items-center">
+                    <div className="absolute inset-x-0 h-1.5 rounded-full bg-neutral-200 dark:bg-neutral-700 overflow-hidden pointer-events-none">
+                      <div
+                        className="h-full rounded-full transition-[width,background-color] duration-75"
+                        style={{
+                          width: `${sliderPercent}%`,
+                          backgroundColor: highlighterColor,
+                          marginInlineEnd: 'auto',
+                        }}
+                      />
+                    </div>
+                    <input
+                      type="range"
+                      min="8"
+                      max="36"
+                      step="2"
+                      value={highlighterWidth}
+                      onChange={(e) => setHighlighterWidth(Number(e.target.value))}
+                      aria-label="تنظیم دقیق ضخامت هایلایتر"
+                      className="relative z-10 w-full h-5 bg-transparent cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between mt-1 text-[10px] text-neutral-400 dark:text-neutral-500 tabular-nums">
+                    <span>باریک · ۸ px</span>
+                    <span>پهن · ۳۶ px</span>
+                  </div>
+                </div>
+
+                {renderShortcutSettingRow('highlighter', true)}
               </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-                  ضخامت هایلایت:
-                </span>
-                <span className="text-xs font-mono font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
-                  {highlighterWidth} px
-                </span>
-              </div>
-
-              <input
-                type="range"
-                min="8"
-                max="36"
-                step="2"
-                value={highlighterWidth}
-                onChange={(e) => setHighlighterWidth(Number(e.target.value))}
-                className="w-full accent-neutral-900 dark:accent-white cursor-pointer h-1.5 bg-neutral-200 dark:bg-neutral-700 rounded-lg appearance-none"
-              />
-
-              <div className={`mt-3 p-2 ${wellClass} rounded-2xl flex items-center justify-center h-10 overflow-hidden relative`}>
-                <span className="text-xs text-neutral-800 dark:text-neutral-100 font-bold z-10 select-none">
-                  متن نمونه جزوه
-                </span>
-                <div
-                  style={{
-                    height: `${Math.min(highlighterWidth, 24)}px`,
-                    backgroundColor: highlighterColor,
-                    opacity: 0.45,
-                  }}
-                  className="absolute w-4/5 rounded-xs"
-                />
-              </div>
-            </div>
-
-            {renderShortcutSettingRow('highlighter', true)}
-          </div>
+            );
+          })()}
         </div>
       </div>
 
@@ -826,146 +1205,371 @@ export const StudyToolCapsule: React.FC<StudyToolCapsuleProps> = ({
         </button>
 
         <div className="ios-popover-anchor">
-          <div
-            className={`${popoverPanelClasses} ${
-              isRulerSettingsOpen
-                ? 'ios-popover-bubble-open'
-                : 'ios-popover-bubble-closed pointer-events-none invisible opacity-0'
-            }`}
-          >
-            {renderPopoverHeader(
-              <Ruler className="w-3.5 h-3.5" />,
-              'تنظیمات خط‌کش / آندرلاین',
-              () => setIsRulerSettingsOpen(false),
-            )}
+          {(() => {
+            const RULER_COLORS = [
+              { hex: '#2563eb', label: 'آبی' },
+              { hex: '#ef4444', label: 'قرمز' },
+              { hex: '#16a34a', label: 'سبز' },
+              { hex: '#171717', label: 'مشکی' },
+              { hex: '#ffffff', label: 'سفید' },
+              { hex: '#d97706', label: 'نارنجی' },
+              { hex: '#9333ea', label: 'بنفش' },
+            ];
+            const RULER_WIDTH_PRESETS = [
+              { size: 1.5, label: 'باریک' },
+              { size: 2.5, label: 'معمولی' },
+              { size: 4, label: 'متوسط' },
+              { size: 6.5, label: 'ضخیم' },
+            ];
+            const normalizedRuler = rulerColor.toLowerCase();
+            const matchedPreset = RULER_COLORS.find(
+              (c) => c.hex.toLowerCase() === normalizedRuler
+            );
+            const isCustomColor = !matchedPreset;
 
-            <div className={`flex items-center justify-between gap-3 p-2.5 mb-3 ${subcardClass} rounded-2xl`}>
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
-                    قفل 90 درجه
-                  </span>
-                  <span
-                    className={`text-[10px] font-bold ${
-                      rulerLock90
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-neutral-400 dark:text-neutral-500'
-                    }`}
-                  >
-                    {rulerLock90 ? 'روشن' : 'خاموش'}
-                  </span>
-                </div>
-                <span className="text-[10px] text-neutral-500 dark:text-neutral-400 leading-tight mt-0.5">
-                  کشیدن خط کاملاً افقی یا عمودی بدون شیب
-                </span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={rulerLock90}
-                onClick={() => setRulerLock90((prev) => !prev)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-200 ${
-                  rulerLock90 ? 'bg-[#34C759]' : 'bg-neutral-300 dark:bg-neutral-700'
+            const parseLum = (hex: string): number => {
+              const clean = hex.replace('#', '').trim();
+              if (!/^[0-9a-fA-F]{6}$/.test(clean)) return 0.3;
+              const r = parseInt(clean.slice(0, 2), 16) / 255;
+              const g = parseInt(clean.slice(2, 4), 16) / 255;
+              const b = parseInt(clean.slice(4, 6), 16) / 255;
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const isColorLight = (hex: string) => parseLum(hex) > 0.72;
+            const isRulerLight = isColorLight(rulerColor);
+            const isRulerDark = parseLum(rulerColor) < 0.08;
+            const sliderPercent = ((Math.min(10, Math.max(1, rulerWidth)) - 1) / 9) * 100;
+
+            return (
+              <div
+                className={`${popoverPanelClasses} !w-[296px] sm:!w-[324px] ${
+                  isRulerSettingsOpen
+                    ? 'ios-popover-bubble-open'
+                    : 'ios-popover-bubble-closed pointer-events-none invisible opacity-0'
                 }`}
-                title={rulerLock90 ? 'قفل 90 درجه: روشن' : 'قفل 90 درجه: خاموش'}
               >
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transform transition-transform duration-200 ease-in-out ${
-                    rulerLock90 ? '-translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div className="mb-3.5">
-              <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 block mb-2">
-                رنگ خط:
-              </span>
-              <div className="flex items-center justify-between gap-1.5">
-                {[
-                  { hex: '#2563eb', label: 'آبی' },
-                  { hex: '#ef4444', label: 'قرمز' },
-                  { hex: '#16a34a', label: 'سبز' },
-                  { hex: '#171717', label: 'مشکی (تطبیقی با حالت تاریک)' },
-                  { hex: '#ffffff', label: 'سفید' },
-                  { hex: '#d97706', label: 'نارنجی' },
-                  { hex: '#9333ea', label: 'بنفش' },
-                ].map((c) => (
+                {/* Header */}
+                <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-neutral-100 dark:border-neutral-800/90">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+                        isRulerLight
+                          ? 'bg-neutral-900 border-neutral-800 text-white'
+                          : isRulerDark
+                            ? 'bg-neutral-900 dark:bg-white border-neutral-800 dark:border-neutral-200 text-white dark:text-neutral-900'
+                            : 'border-black/10 dark:border-white/15 text-white shadow-xs'
+                      }`}
+                      style={
+                        !isRulerLight && !isRulerDark
+                          ? { backgroundColor: rulerColor }
+                          : undefined
+                      }
+                    >
+                      <Ruler className="w-4 h-4 stroke-[2.1]" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="block text-[13px] font-bold text-neutral-900 dark:text-neutral-100 leading-tight truncate">
+                        تنظیمات خط‌کش
+                      </span>
+                      <span className="block text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums mt-0.5 truncate">
+                        {matchedPreset ? matchedPreset.label : 'رنگ دلخواه'} · {rulerWidth} px
+                      </span>
+                    </div>
+                  </div>
                   <button
-                    key={c.hex}
                     type="button"
-                    onClick={() => setRulerColor(c.hex)}
-                    style={{ backgroundColor: c.hex }}
-                    className={`w-6 h-6 rounded-full cursor-pointer shadow-xs relative flex items-center justify-center transition-transform hover:scale-110 active:scale-95 ${
-                      c.hex.toLowerCase() === '#ffffff'
-                        ? 'ring-1 ring-neutral-300 dark:ring-neutral-600'
-                        : c.hex.toLowerCase() === '#171717'
-                          ? 'dark:ring-1 dark:ring-neutral-600'
-                          : ''
-                    } ${
-                      rulerColor.toLowerCase() === c.hex.toLowerCase()
-                        ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white dark:ring-offset-neutral-900 scale-110'
-                        : ''
-                    }`}
-                    title={c.label}
-                  />
-                ))}
+                    onClick={() => setIsRulerSettingsOpen(false)}
+                    className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-rose-50 text-neutral-500 hover:text-rose-600 dark:bg-neutral-800 dark:hover:bg-rose-950/60 dark:text-neutral-400 dark:hover:text-rose-400 flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150"
+                    title="بستن تنظیمات"
+                    aria-label="بستن تنظیمات خط‌کش"
+                  >
+                    <X className="w-3.5 h-3.5 stroke-[2.25]" />
+                  </button>
+                </div>
 
-                <label
-                  className="w-6 h-6 rounded-full shadow-xs flex items-center justify-center cursor-pointer relative overflow-hidden shrink-0 transition-transform hover:scale-110 active:scale-95"
-                  title="رنگ دلخواه"
+                {/* Live Drafting-Scale Line Preview */}
+                <div
+                  className={`relative h-14 rounded-2xl border overflow-hidden mb-3.5 flex items-center justify-center transition-colors duration-150 ${
+                    isRulerLight
+                      ? 'bg-neutral-900 border-neutral-800'
+                      : 'bg-neutral-50 dark:bg-neutral-800/75 border-neutral-200/80 dark:border-neutral-700/70'
+                  }`}
                 >
+                  {/* Top ruler tick strip */}
                   <div
-                    className="w-full h-full"
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-2.5 pointer-events-none opacity-60"
                     style={{
-                      background: 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)',
+                      backgroundImage: isRulerLight
+                        ? 'repeating-linear-gradient(to right, rgba(255,255,255,0.28) 0 1px, transparent 1px 8px), repeating-linear-gradient(to right, rgba(255,255,255,0.5) 0 1px, transparent 1px 32px)'
+                        : 'repeating-linear-gradient(to right, rgba(120,120,128,0.24) 0 1px, transparent 1px 8px), repeating-linear-gradient(to right, rgba(120,120,128,0.45) 0 1px, transparent 1px 32px)',
+                      backgroundSize: '100% 5px, 100% 10px',
+                      backgroundRepeat: 'no-repeat',
                     }}
                   />
-                  <input
-                    type="color"
-                    value={rulerColor}
-                    onChange={(e) => setRulerColor(e.target.value)}
-                    className="absolute opacity-0 inset-0 cursor-pointer"
-                  />
-                </label>
+                  <svg
+                    viewBox="0 0 260 48"
+                    className="w-full h-full px-3 pt-1"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    {rulerLock90 ? (
+                      <>
+                        {/* Subtle right-angle corner guide */}
+                        <path
+                          d="M 28 29 L 28 19 L 38 19"
+                          stroke={isRulerLight ? 'rgba(255,255,255,0.24)' : 'rgba(120,120,128,0.32)'}
+                          strokeWidth="1"
+                          strokeDasharray="2 2"
+                        />
+                        <line
+                          x1="28"
+                          y1="29"
+                          x2="232"
+                          y2="29"
+                          stroke={rulerColor}
+                          strokeWidth={Math.max(1, rulerWidth)}
+                          strokeLinecap="round"
+                        />
+                        <circle cx="28" cy="29" r="3" fill={rulerColor} />
+                        <circle cx="232" cy="29" r="3" fill={rulerColor} />
+                      </>
+                    ) : (
+                      <>
+                        <line
+                          x1="28"
+                          y1="38"
+                          x2="232"
+                          y2="18"
+                          stroke={rulerColor}
+                          strokeWidth={Math.max(1, rulerWidth)}
+                          strokeLinecap="round"
+                        />
+                        <circle cx="28" cy="38" r="3" fill={rulerColor} />
+                        <circle cx="232" cy="18" r="3" fill={rulerColor} />
+                      </>
+                    )}
+                  </svg>
+                </div>
+
+                {/* 90-Degree Lock Toggle */}
+                <div className="flex items-center justify-between gap-3 p-2.5 mb-3.5 rounded-2xl bg-neutral-50 dark:bg-neutral-800/65 border border-neutral-200/80 dark:border-neutral-700/70">
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                        قفل ۹۰ درجه
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold ${
+                          rulerLock90
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-neutral-400 dark:text-neutral-500'
+                        }`}
+                      >
+                        {rulerLock90 ? 'روشن' : 'خاموش'}
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400 leading-tight mt-0.5">
+                      کشیدن خط کاملاً افقی یا عمودی بدون شیب
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={rulerLock90}
+                    onClick={() => setRulerLock90((prev) => !prev)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-200 ${
+                      rulerLock90 ? 'bg-[#34C759]' : 'bg-neutral-300 dark:bg-neutral-700'
+                    }`}
+                    title={rulerLock90 ? 'قفل 90 درجه: روشن' : 'قفل 90 درجه: خاموش'}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transform transition-transform duration-200 ease-in-out ${
+                        rulerLock90 ? '-translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Line Color Palette */}
+                <div className="mb-3.5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                      رنگ خط
+                    </span>
+                    <span
+                      dir={matchedPreset ? 'rtl' : 'ltr'}
+                      className={`text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums ${
+                        matchedPreset ? 'font-medium' : 'font-mono uppercase'
+                      }`}
+                    >
+                      {matchedPreset ? matchedPreset.label : rulerColor.toUpperCase()}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-8 gap-1.5 items-center justify-items-center p-2 rounded-2xl bg-neutral-100/90 dark:bg-neutral-800/70">
+                    {RULER_COLORS.map((c) => {
+                      const isSelected = normalizedRuler === c.hex.toLowerCase();
+                      const lightSwatch = isColorLight(c.hex);
+                      return (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          onClick={() => setRulerColor(c.hex)}
+                          aria-label={c.label}
+                          aria-pressed={isSelected}
+                          style={{
+                            backgroundColor: c.hex,
+                            boxShadow: lightSwatch
+                              ? 'inset 0 0 0 1px rgba(0,0,0,0.14)'
+                              : 'inset 0 1px 0 rgba(255,255,255,0.28), 0 1px 2px rgba(0,0,0,0.14)',
+                          }}
+                          className={`w-7 h-7 rounded-full cursor-pointer relative flex items-center justify-center transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-white ${
+                            isSelected
+                              ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white ring-offset-neutral-100 dark:ring-offset-neutral-800 scale-105'
+                              : 'hover:scale-110 active:scale-95'
+                          }`}
+                          title={c.label}
+                        >
+                          {isSelected && (
+                            <Check
+                              className={`w-3.5 h-3.5 stroke-[3] ${
+                                lightSwatch ? 'text-neutral-900' : 'text-white'
+                              }`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+
+                    <label
+                      className={`w-7 h-7 rounded-full cursor-pointer relative flex items-center justify-center transition-transform duration-150 p-[2px] ${
+                        isCustomColor
+                          ? 'ring-2 ring-offset-2 ring-neutral-900 dark:ring-white ring-offset-neutral-100 dark:ring-offset-neutral-800 scale-105'
+                          : 'hover:scale-110 active:scale-95'
+                      }`}
+                      style={{
+                        background:
+                          'conic-gradient(from 180deg, #2563eb, #10b981, #f59e0b, #ef4444, #ec4899, #8b5cf6, #2563eb)',
+                      }}
+                      title="انتخاب رنگ دلخواه"
+                    >
+                      <span
+                        className={`w-full h-full rounded-full flex items-center justify-center ${
+                          isCustomColor
+                            ? ''
+                            : 'bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200'
+                        }`}
+                        style={isCustomColor ? { backgroundColor: rulerColor } : undefined}
+                      >
+                        {isCustomColor ? (
+                          <Check
+                            className={`w-3 h-3 stroke-[3] ${
+                              isRulerLight ? 'text-neutral-900' : 'text-white'
+                            }`}
+                          />
+                        ) : (
+                          <Pipette className="w-3 h-3 stroke-[2.2]" />
+                        )}
+                      </span>
+                      <input
+                        type="color"
+                        value={rulerColor}
+                        onChange={(e) => setRulerColor(e.target.value)}
+                        aria-label="انتخاب رنگ دلخواه خط‌کش"
+                        className="absolute opacity-0 inset-0 cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Line Thickness Controls */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                      ضخامت خط
+                    </span>
+                    <span
+                      dir="ltr"
+                      className="text-xs font-mono font-bold text-neutral-900 dark:text-neutral-100 tabular-nums"
+                    >
+                      {rulerWidth} px
+                    </span>
+                  </div>
+
+                  {/* Quick Line Width Presets */}
+                  <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-neutral-100/90 dark:bg-neutral-800/70 mb-3">
+                    {RULER_WIDTH_PRESETS.map((preset) => {
+                      const isPresetActive = rulerWidth === preset.size;
+                      const barHeight = Math.min(8, Math.max(1.5, preset.size));
+                      return (
+                        <button
+                          key={preset.size}
+                          type="button"
+                          onClick={() => setRulerWidth(preset.size)}
+                          aria-pressed={isPresetActive}
+                          className={`flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl cursor-pointer transition-all duration-150 whitespace-nowrap ${
+                            isPresetActive
+                              ? 'bg-white dark:bg-neutral-900 text-neutral-950 dark:text-white shadow-xs ring-1 ring-black/5 dark:ring-white/10'
+                              : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-white/60 dark:hover:bg-neutral-900/40'
+                          }`}
+                          title={`${preset.label} (${preset.size} px)`}
+                        >
+                          <span
+                            className={`w-7 h-4 flex items-center justify-center rounded-md ${
+                              isRulerLight ? 'bg-neutral-900/90' : ''
+                            }`}
+                          >
+                            <span
+                              className="w-5 rounded-full transition-colors"
+                              style={{
+                                height: `${barHeight}px`,
+                                backgroundColor: rulerColor,
+                              }}
+                            />
+                          </span>
+                          <span className="text-[10px] font-semibold leading-none">
+                            {preset.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Precision Custom-Filled Slider */}
+                  <div className="relative h-5 flex items-center">
+                    <div className="absolute inset-x-0 h-1.5 rounded-full bg-neutral-200 dark:bg-neutral-700 overflow-hidden pointer-events-none">
+                      <div
+                        className="h-full rounded-full transition-[width,background-color] duration-75"
+                        style={{
+                          width: `${sliderPercent}%`,
+                          backgroundColor: isRulerLight ? '#737373' : rulerColor,
+                          marginInlineEnd: 'auto',
+                        }}
+                      />
+                    </div>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      step="0.5"
+                      value={rulerWidth}
+                      onChange={(e) => setRulerWidth(Number(e.target.value))}
+                      aria-label="تنظیم دقیق ضخامت خط‌کش"
+                      className="relative z-10 w-full h-5 bg-transparent cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between mt-1 text-[10px] text-neutral-400 dark:text-neutral-500 tabular-nums">
+                    <span>باریک · ۱ px</span>
+                    <span>ضخیم · ۱۰ px</span>
+                  </div>
+                </div>
+
+                {renderShortcutSettingRow('ruler', true)}
               </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-                  ضخامت خط:
-                </span>
-                <span className="text-xs font-mono font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
-                  {rulerWidth} px
-                </span>
-              </div>
-
-              <input
-                type="range"
-                min="1"
-                max="10"
-                step="0.5"
-                value={rulerWidth}
-                onChange={(e) => setRulerWidth(Number(e.target.value))}
-                className="w-full accent-neutral-900 dark:accent-white cursor-pointer h-1.5 bg-neutral-200 dark:bg-neutral-700 rounded-lg appearance-none"
-              />
-
-              <div className={`mt-3 p-2 ${wellClass} rounded-2xl flex items-center justify-center h-8`}>
-                <div
-                  style={{
-                    height: `${rulerWidth}px`,
-                    backgroundColor: rulerColor,
-                    borderRadius: `${rulerWidth / 2}px`,
-                  }}
-                  className="w-4/5 transition-all"
-                />
-              </div>
-            </div>
-
-            {renderShortcutSettingRow('ruler', true)}
-          </div>
+            );
+          })()}
         </div>
       </div>
 

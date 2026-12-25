@@ -203,6 +203,16 @@ function collectSettingsSnapshot(): Record<string, unknown> {
     'study_pref_straighten',
     'study_pref_ruler90',
     'study_pref_autosave',
+    'study_select_mode',
+    'study_pen_color',
+    'study_pen_width',
+    'study_highlighter_color',
+    'study_highlighter_width',
+    'study_ruler_color',
+    'study_ruler_width',
+    'study_eraser_mode',
+    'study_eraser_size',
+    'study_sticky_font_size',
   ];
   const snapshot: Record<string, unknown> = {};
   for (const k of keys) {
@@ -300,7 +310,8 @@ export async function downloadFullWorkspaceBackupFile(
 }> {
   const { payload, stickyNotesCount } = await buildBackupObject(true, onProgress);
   onProgress?.('در حال ایجاد فایل پشتیبان JSON...');
-  const fileName = `study_space_full_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  const totalNotesAndStickyCount = payload.notes.length + stickyNotesCount;
+  const fileName = `study_space_full_backup_${totalNotesAndStickyCount}.json`;
   const sizeBytes = triggerJsonDownload(payload, fileName);
   return {
     fileName,
@@ -321,7 +332,8 @@ export async function downloadLightweightNotesAndEditsBackup(
 }> {
   const { payload, stickyNotesCount } = await buildBackupObject(false, onProgress);
   onProgress?.('در حال ایجاد فایل پشتیبان سبک...');
-  const fileName = `study_space_notes_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  const totalNotesAndStickyCount = payload.notes.length + stickyNotesCount;
+  const fileName = `study_space_notes_backup_${totalNotesAndStickyCount}.json`;
   const sizeBytes = triggerJsonDownload(payload, fileName);
   return {
     fileName,

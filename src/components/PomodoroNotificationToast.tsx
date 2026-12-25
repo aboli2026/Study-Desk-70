@@ -33,7 +33,7 @@ export const PomodoroNotificationToast: React.FC<PomodoroNotificationToastProps>
 
   return (
     <div
-      className="fixed top-4 left-1/2 -translate-x-1/2 z-[150] w-[calc(100%-2rem)] max-w-md pointer-events-auto animate-ios-modal"
+      className="fixed top-4 inset-x-0 mx-auto z-[150] w-[calc(100%-2rem)] max-w-md pointer-events-auto animate-ios-modal"
       dir="rtl"
     >
       <div className="bg-neutral-900 text-white rounded-2xl p-4 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.45)] border border-white/10 space-y-3">

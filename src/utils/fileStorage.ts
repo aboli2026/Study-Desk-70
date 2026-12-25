@@ -5,7 +5,7 @@ const DB_VERSION = 3;
 const STORE_NAME = 'study_files';
 const EDITS_STORE = 'file_edits';
 const NOTES_STORE = 'study_notes';
-const EMBEDDED_DATA_CHECKED_KEY = 'study_pdf_embedded_checked_v1';
+const EMBEDDED_DATA_CHECKED_KEY = 'study_pdf_embedded_checked_v3';
 const MAX_EMBEDDED_CHECKED_ENTRIES = 500;
 
 let embeddedCheckedSet: Set<string> | null = null;
@@ -192,13 +192,30 @@ export function mergeStickyNotes(
 
   const addNote = (note: StickyNoteItem) => {
     if (!note) return;
-    const noteId = note.id || `sticky_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const normalizedNote: StickyNoteItem = { ...note, id: noteId };
+    const rawId = note.id !== undefined && note.id !== null ? String(note.id).trim() : '';
+    const notePage = Number(note.pageNumber) || 1;
+    let noteId = rawId || `sticky_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    let normalizedNote: StickyNoteItem = { ...note, id: noteId, pageNumber: notePage };
     const sig = getSignature(normalizedNote);
 
     if (byId.has(noteId)) {
-      byId.set(noteId, mergeTwoNotes(byId.get(noteId)!, normalizedNote));
-      return;
+      const existing = byId.get(noteId)!;
+      const existingPage = Number(existing.pageNumber) || 1;
+      // Only treat same ID as the same note if it belongs to the same page;
+      // otherwise preserve both pages' sticky notes with distinct IDs.
+      if (existingPage === notePage) {
+        byId.set(noteId, mergeTwoNotes(existing, normalizedNote));
+        return;
+      }
+      const disambiguatedId = `${noteId}_p${notePage}`;
+      if (byId.has(disambiguatedId) && (Number(byId.get(disambiguatedId)!.pageNumber) || 1) === notePage) {
+        byId.set(disambiguatedId, mergeTwoNotes(byId.get(disambiguatedId)!, { ...normalizedNote, id: disambiguatedId }));
+        return;
+      }
+      noteId = byId.has(disambiguatedId)
+        ? `${disambiguatedId}_${Math.random().toString(36).slice(2, 6)}`
+        : disambiguatedId;
+      normalizedNote = { ...normalizedNote, id: noteId };
     }
 
     const existingIdForSig = signatureToId.get(sig);
@@ -293,8 +310,9 @@ export async function saveStudyFileToStorage(file: StudyFile): Promise<void> {
       );
 
       const recordToStore: StudyFile = { ...file };
-      // Preserve existing binary data when saving metadata-only updates (e.g. rename/category/favorite)
+      // Preserve existing binary data and newer edits when saving metadata-only updates (e.g. rename/category/favorite)
       const sameIdExisting = existingFiles.find((f) => f.id === file.id);
+      const sameIdEdits = editsById.get(file.id);
       if (sameIdExisting) {
         if ((!recordToStore.originalData || recordToStore.originalData.byteLength === 0) && sameIdExisting.originalData && sameIdExisting.originalData.byteLength > 0) {
           recordToStore.originalData = sameIdExisting.originalData;
@@ -302,6 +320,26 @@ export async function saveStudyFileToStorage(file: StudyFile): Promise<void> {
         if ((!recordToStore.data || recordToStore.data.byteLength === 0) && sameIdExisting.data && sameIdExisting.data.byteLength > 0) {
           recordToStore.data = sameIdExisting.data;
         }
+      }
+      if (!recordToStore.stickyNotes?.length) {
+        const candidateNotes =
+          sameIdEdits?.stickyNotes?.length
+            ? sameIdEdits.stickyNotes
+            : sameIdExisting?.stickyNotes || [];
+        if (candidateNotes.length > 0) recordToStore.stickyNotes = candidateNotes;
+      } else if (sameIdEdits?.stickyNotes?.length) {
+        const incomingTime = recordToStore.lastModified ? Date.parse(recordToStore.lastModified) || 0 : 0;
+        const editTime = sameIdEdits.updatedAt ? Date.parse(sameIdEdits.updatedAt) || 0 : 0;
+        if (editTime > incomingTime) {
+          recordToStore.stickyNotes = sameIdEdits.stickyNotes;
+        }
+      }
+      if (!recordToStore.pageStrokes || Object.keys(recordToStore.pageStrokes).length === 0) {
+        const candidateStrokes =
+          sameIdEdits?.pageStrokes && Object.keys(sameIdEdits.pageStrokes).length > 0
+            ? sameIdEdits.pageStrokes
+            : sameIdExisting?.pageStrokes || {};
+        if (Object.keys(candidateStrokes).length > 0) recordToStore.pageStrokes = candidateStrokes;
       }
       if (!recordToStore.originalData && recordToStore.data && recordToStore.data.byteLength > 0) {
         recordToStore.originalData = recordToStore.data;
@@ -505,9 +543,17 @@ export async function getAllStudyFiles(options?: { includeBinary?: boolean }): P
             : undefined;
         try {
           const edits = reconcileFileEditsWithLocalStorage(file.id, editsById.get(file.id) || null);
+          const fileModTime = file.lastModified ? Date.parse(file.lastModified) || 0 : 0;
+          const editsModTime = edits?.updatedAt ? Date.parse(edits.updatedAt) || 0 : 0;
           let stickyNotes =
             edits?.stickyNotes && edits.stickyNotes.length > 0
-              ? edits.stickyNotes
+              ? file.stickyNotes && file.stickyNotes.length > 0
+                ? fileModTime > editsModTime
+                  ? file.stickyNotes
+                  : fileModTime === editsModTime && file.stickyNotes.length !== edits.stickyNotes.length
+                  ? mergeStickyNotes(file.stickyNotes, edits.stickyNotes)
+                  : edits.stickyNotes
+                : edits.stickyNotes
               : file.stickyNotes && file.stickyNotes.length > 0
               ? file.stickyNotes
               : edits?.stickyNotes || file.stickyNotes || [];
@@ -532,7 +578,6 @@ export async function getAllStudyFiles(options?: { includeBinary?: boolean }): P
             (!stickyNotes.length || Object.keys(pageStrokes).length === 0) &&
             sourceForCheck &&
             cleanByteLength > 0 &&
-            !edits &&
             !isEmbeddedDataChecked(file.id, cleanByteLength)
           ) {
             try {
@@ -540,8 +585,10 @@ export async function getAllStudyFiles(options?: { includeBinary?: boolean }): P
               const embedded = await extractWorkspaceDataFromPdf(sourceForCheck);
               markEmbeddedDataChecked(file.id, cleanByteLength);
               if (embedded) {
+                let extractedAny = false;
                 if (!stickyNotes.length && embedded.stickyNotes?.length) {
                   stickyNotes = embedded.stickyNotes;
+                  extractedAny = true;
                 }
                 if (
                   Object.keys(pageStrokes).length === 0 &&
@@ -549,6 +596,18 @@ export async function getAllStudyFiles(options?: { includeBinary?: boolean }): P
                   Object.keys(embedded.pageStrokes).length > 0
                 ) {
                   pageStrokes = embedded.pageStrokes;
+                  extractedAny = true;
+                }
+                if (extractedAny) {
+                  saveFileEditsToStorage(file.id, {
+                    fileId: file.id,
+                    pageStrokes,
+                    stickyNotes: mergeStickyNotes([], stickyNotes),
+                    currentPage: file.currentPage || 1,
+                    pageCount: file.pageCount,
+                    scale: file.scale,
+                    updatedAt: new Date().toISOString(),
+                  }).catch(() => {});
                 }
               }
             } catch {}

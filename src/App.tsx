@@ -118,6 +118,10 @@ export default function App() {
     currentFileRef.current = currentFile;
   }, [currentFile]);
   const [studyFiles, setStudyFiles] = useState<StudyFile[]>([]);
+  const studyFilesRef = useRef<StudyFile[]>([]);
+  useEffect(() => {
+    studyFilesRef.current = studyFiles;
+  }, [studyFiles]);
   const [appToast, setAppToast] = useState<(AppToastDetail & { id: number }) | null>(null);
 
   useEffect(() => {
@@ -322,7 +326,38 @@ export default function App() {
   // Request persistent storage & keep studyFiles synchronized across views
   useEffect(() => {
     requestPersistentStorage();
-    const handleFilesUpdated = () => {
+    const handleFilesUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<{
+        fileId?: string;
+        stickyNotes?: StickyNoteItem[];
+        pageStrokes?: Record<number, any[]>;
+        currentPage?: number;
+        pageCount?: number;
+        scale?: number;
+        source?: string;
+      }>;
+      const detail = customEvent?.detail;
+      if (detail?.source === 'open-file' && detail.fileId && Array.isArray(detail.stickyNotes)) {
+        const existsInState = studyFilesRef.current.some((f) => f.id === detail.fileId);
+        if (!existsInState) {
+          refreshStudyFiles();
+          return;
+        }
+        setStudyFiles((prev) =>
+          prev.map((f) => {
+            if (f.id !== detail.fileId) return f;
+            return {
+              ...f,
+              stickyNotes: detail.stickyNotes,
+              ...(detail.pageStrokes ? { pageStrokes: detail.pageStrokes } : {}),
+              ...(detail.currentPage ? { currentPage: detail.currentPage } : {}),
+              ...(detail.pageCount ? { pageCount: detail.pageCount } : {}),
+              ...(detail.scale !== undefined ? { scale: detail.scale } : {}),
+            };
+          })
+        );
+        return;
+      }
       refreshStudyFiles();
     };
     window.addEventListener('study_files_updated', handleFilesUpdated);
@@ -1577,8 +1612,20 @@ export default function App() {
     let resolvedStrokes = file.pageStrokes || {};
     try {
       const existingEdits = await getFileEditsFromStorage(file.id);
+      const fileModTime = file.lastModified ? Date.parse(file.lastModified) || 0 : 0;
+      const editsModTime = existingEdits?.updatedAt ? Date.parse(existingEdits.updatedAt) || 0 : 0;
       if (existingEdits?.stickyNotes && existingEdits.stickyNotes.length > 0) {
-        resolvedNotes = existingEdits.stickyNotes;
+        if (resolvedNotes.length > 0 && fileModTime > editsModTime) {
+          // Keep newer file stickyNotes
+        } else if (
+          resolvedNotes.length > 0 &&
+          fileModTime === editsModTime &&
+          resolvedNotes.length !== existingEdits.stickyNotes.length
+        ) {
+          resolvedNotes = mergeStickyNotes(resolvedNotes, existingEdits.stickyNotes);
+        } else {
+          resolvedNotes = existingEdits.stickyNotes;
+        }
       }
       if (
         existingEdits?.pageStrokes &&
@@ -1885,7 +1932,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] max-w-md w-[calc(100%-2rem)] pointer-events-auto"
+          className="fixed bottom-5 inset-x-0 mx-auto z-[120] max-w-md w-[calc(100%-2rem)] pointer-events-auto"
         >
           <div
             className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl shadow-[0_18px_40px_-8px_rgba(0,0,0,0.32)] text-xs font-semibold ${
